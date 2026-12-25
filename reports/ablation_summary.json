@@ -1,0 +1,1297 @@
+{
+  "test_size": 3080,
+  "num_labels": 77,
+  "max_length": 64,
+  "benchmark": {
+    "warmup_runs": 50,
+    "timed_runs": 500,
+    "intra_op_num_threads": 4,
+    "inter_op_num_threads": 1
+  },
+  "models": {
+    "tfidf_logreg": {
+      "accuracy": 0.9087662337662338,
+      "macro_f1": 0.9088182122470531,
+      "weighted_f1": 0.908818212247053,
+      "param_count": null,
+      "disk_size_mb": 10.594,
+      "latency_ms": {
+        "p50_ms": 0.6319,
+        "p95_ms": 0.7749,
+        "mean_ms": 0.6517,
+        "qps": 1534.5549
+      },
+      "calibration": {
+        "ece": 0.09668215012129444,
+        "nll": 0.40847453474998474,
+        "mean_confidence": 0.8124245405197144,
+        "bins": [
+          {
+            "bin_low": 0.0,
+            "bin_high": 0.0667,
+            "count": 1,
+            "confidence": 0.05059,
+            "accuracy": 0.0
+          },
+          {
+            "bin_low": 0.0667,
+            "bin_high": 0.1333,
+            "count": 13,
+            "confidence": 0.11337,
+            "accuracy": 0.07692
+          },
+          {
+            "bin_low": 0.1333,
+            "bin_high": 0.2,
+            "count": 36,
+            "confidence": 0.172,
+            "accuracy": 0.36111
+          },
+          {
+            "bin_low": 0.2,
+            "bin_high": 0.2667,
+            "count": 66,
+            "confidence": 0.23407,
+            "accuracy": 0.45455
+          },
+          {
+            "bin_low": 0.2667,
+            "bin_high": 0.3333,
+            "count": 73,
+            "confidence": 0.30195,
+            "accuracy": 0.56164
+          },
+          {
+            "bin_low": 0.3333,
+            "bin_high": 0.4,
+            "count": 72,
+            "confidence": 0.36791,
+            "accuracy": 0.52778
+          },
+          {
+            "bin_low": 0.4,
+            "bin_high": 0.4667,
+            "count": 87,
+            "confidence": 0.43287,
+            "accuracy": 0.68966
+          },
+          {
+            "bin_low": 0.4667,
+            "bin_high": 0.5333,
+            "count": 92,
+            "confidence": 0.49985,
+            "accuracy": 0.69565
+          },
+          {
+            "bin_low": 0.5333,
+            "bin_high": 0.6,
+            "count": 114,
+            "confidence": 0.56839,
+            "accuracy": 0.82456
+          },
+          {
+            "bin_low": 0.6,
+            "bin_high": 0.6667,
+            "count": 120,
+            "confidence": 0.63242,
+            "accuracy": 0.81667
+          },
+          {
+            "bin_low": 0.6667,
+            "bin_high": 0.7333,
+            "count": 143,
+            "confidence": 0.70391,
+            "accuracy": 0.88811
+          },
+          {
+            "bin_low": 0.7333,
+            "bin_high": 0.8,
+            "count": 171,
+            "confidence": 0.77186,
+            "accuracy": 0.95322
+          },
+          {
+            "bin_low": 0.8,
+            "bin_high": 0.8667,
+            "count": 265,
+            "confidence": 0.83494,
+            "accuracy": 0.96981
+          },
+          {
+            "bin_low": 0.8667,
+            "bin_high": 0.9333,
+            "count": 424,
+            "confidence": 0.90334,
+            "accuracy": 0.98585
+          },
+          {
+            "bin_low": 0.9333,
+            "bin_high": 1.0,
+            "count": 1403,
+            "confidence": 0.97599,
+            "accuracy": 0.9943
+          }
+        ]
+      },
+      "urgent_audit": {
+        "urgent_macro_recall": 0.9020833333333335,
+        "urgent_macro_f1": 0.89073408788139,
+        "per_intent": {
+          "compromised_card": {
+            "precision": 0.90244,
+            "recall": 0.925,
+            "f1": 0.91358,
+            "support": 40
+          },
+          "lost_or_stolen_card": {
+            "precision": 0.88095,
+            "recall": 0.925,
+            "f1": 0.90244,
+            "support": 40
+          },
+          "card_swallowed": {
+            "precision": 0.97222,
+            "recall": 0.875,
+            "f1": 0.92105,
+            "support": 40
+          },
+          "card_not_working": {
+            "precision": 0.72,
+            "recall": 0.9,
+            "f1": 0.8,
+            "support": 40
+          },
+          "card_payment_not_recognised": {
+            "precision": 0.85714,
+            "recall": 0.9,
+            "f1": 0.87805,
+            "support": 40
+          },
+          "direct_debit_payment_not_recognised": {
+            "precision": 0.97143,
+            "recall": 0.85,
+            "f1": 0.90667,
+            "support": 40
+          },
+          "cash_withdrawal_not_recognised": {
+            "precision": 0.82609,
+            "recall": 0.95,
+            "f1": 0.88372,
+            "support": 40
+          },
+          "declined_card_payment": {
+            "precision": 0.81633,
+            "recall": 1.0,
+            "f1": 0.89888,
+            "support": 40
+          },
+          "declined_cash_withdrawal": {
+            "precision": 0.87805,
+            "recall": 0.9,
+            "f1": 0.88889,
+            "support": 40
+          },
+          "declined_transfer": {
+            "precision": 0.9697,
+            "recall": 0.8,
+            "f1": 0.87671,
+            "support": 40
+          },
+          "terminate_account": {
+            "precision": 0.97561,
+            "recall": 1.0,
+            "f1": 0.98765,
+            "support": 40
+          },
+          "unable_to_verify_identity": {
+            "precision": 0.86486,
+            "recall": 0.8,
+            "f1": 0.83117,
+            "support": 40
+          }
+        },
+        "top_confusions": [
+          {
+            "true_intent": "unable_to_verify_identity",
+            "pred_intent": "verify_my_identity",
+            "count": 4
+          },
+          {
+            "true_intent": "unable_to_verify_identity",
+            "pred_intent": "why_verify_identity",
+            "count": 3
+          },
+          {
+            "true_intent": "card_payment_not_recognised",
+            "pred_intent": "compromised_card",
+            "count": 2
+          },
+          {
+            "true_intent": "direct_debit_payment_not_recognised",
+            "pred_intent": "extra_charge_on_statement",
+            "count": 2
+          },
+          {
+            "true_intent": "direct_debit_payment_not_recognised",
+            "pred_intent": "cash_withdrawal_not_recognised",
+            "count": 2
+          },
+          {
+            "true_intent": "declined_transfer",
+            "pred_intent": "transfer_fee_charged",
+            "count": 2
+          },
+          {
+            "true_intent": "card_swallowed",
+            "pred_intent": "card_not_working",
+            "count": 2
+          },
+          {
+            "true_intent": "card_swallowed",
+            "pred_intent": "pending_cash_withdrawal",
+            "count": 2
+          },
+          {
+            "true_intent": "card_not_working",
+            "pred_intent": "unable_to_verify_identity",
+            "count": 1
+          },
+          {
+            "true_intent": "card_not_working",
+            "pred_intent": "pin_blocked",
+            "count": 1
+          }
+        ]
+      }
+    },
+    "teacher_bert_fp32": {
+      "accuracy": 0.9178571428571428,
+      "macro_f1": 0.9180347970883876,
+      "weighted_f1": 0.9180347970883879,
+      "param_count": 109541453,
+      "disk_size_mb": 418.188,
+      "latency_ms": {
+        "p50_ms": 15.0342,
+        "p95_ms": 25.8115,
+        "mean_ms": 16.1231,
+        "qps": 62.0229
+      },
+      "calibration": {
+        "ece": 0.14069530169491645,
+        "nll": 0.4596177935600281,
+        "mean_confidence": 0.7772914171218872,
+        "bins": [
+          {
+            "bin_low": 0.0,
+            "bin_high": 0.0667,
+            "count": 0,
+            "confidence": 0.0,
+            "accuracy": 0.0
+          },
+          {
+            "bin_low": 0.0667,
+            "bin_high": 0.1333,
+            "count": 2,
+            "confidence": 0.09975,
+            "accuracy": 0.0
+          },
+          {
+            "bin_low": 0.1333,
+            "bin_high": 0.2,
+            "count": 12,
+            "confidence": 0.16277,
+            "accuracy": 0.25
+          },
+          {
+            "bin_low": 0.2,
+            "bin_high": 0.2667,
+            "count": 34,
+            "confidence": 0.23461,
+            "accuracy": 0.35294
+          },
+          {
+            "bin_low": 0.2667,
+            "bin_high": 0.3333,
+            "count": 43,
+            "confidence": 0.30509,
+            "accuracy": 0.46512
+          },
+          {
+            "bin_low": 0.3333,
+            "bin_high": 0.4,
+            "count": 80,
+            "confidence": 0.37355,
+            "accuracy": 0.7
+          },
+          {
+            "bin_low": 0.4,
+            "bin_high": 0.4667,
+            "count": 130,
+            "confidence": 0.42991,
+            "accuracy": 0.78462
+          },
+          {
+            "bin_low": 0.4667,
+            "bin_high": 0.5333,
+            "count": 73,
+            "confidence": 0.49977,
+            "accuracy": 0.58904
+          },
+          {
+            "bin_low": 0.5333,
+            "bin_high": 0.6,
+            "count": 106,
+            "confidence": 0.57341,
+            "accuracy": 0.74528
+          },
+          {
+            "bin_low": 0.6,
+            "bin_high": 0.6667,
+            "count": 120,
+            "confidence": 0.63227,
+            "accuracy": 0.76667
+          },
+          {
+            "bin_low": 0.6667,
+            "bin_high": 0.7333,
+            "count": 211,
+            "confidence": 0.70394,
+            "accuracy": 0.91943
+          },
+          {
+            "bin_low": 0.7333,
+            "bin_high": 0.8,
+            "count": 285,
+            "confidence": 0.76678,
+            "accuracy": 0.92281
+          },
+          {
+            "bin_low": 0.8,
+            "bin_high": 0.8667,
+            "count": 653,
+            "confidence": 0.84183,
+            "accuracy": 0.97856
+          },
+          {
+            "bin_low": 0.8667,
+            "bin_high": 0.9333,
+            "count": 1250,
+            "confidence": 0.89521,
+            "accuracy": 0.9952
+          },
+          {
+            "bin_low": 0.9333,
+            "bin_high": 1.0,
+            "count": 81,
+            "confidence": 0.93973,
+            "accuracy": 0.98765
+          }
+        ]
+      },
+      "urgent_audit": {
+        "urgent_macro_recall": 0.9104166666666668,
+        "urgent_macro_f1": 0.9005107268304986,
+        "per_intent": {
+          "compromised_card": {
+            "precision": 0.89189,
+            "recall": 0.825,
+            "f1": 0.85714,
+            "support": 40
+          },
+          "lost_or_stolen_card": {
+            "precision": 0.86047,
+            "recall": 0.925,
+            "f1": 0.89157,
+            "support": 40
+          },
+          "card_swallowed": {
+            "precision": 1.0,
+            "recall": 0.85,
+            "f1": 0.91892,
+            "support": 40
+          },
+          "card_not_working": {
+            "precision": 0.86364,
+            "recall": 0.95,
+            "f1": 0.90476,
+            "support": 40
+          },
+          "card_payment_not_recognised": {
+            "precision": 0.86047,
+            "recall": 0.925,
+            "f1": 0.89157,
+            "support": 40
+          },
+          "direct_debit_payment_not_recognised": {
+            "precision": 0.92105,
+            "recall": 0.875,
+            "f1": 0.89744,
+            "support": 40
+          },
+          "cash_withdrawal_not_recognised": {
+            "precision": 0.90698,
+            "recall": 0.975,
+            "f1": 0.93976,
+            "support": 40
+          },
+          "declined_card_payment": {
+            "precision": 0.79167,
+            "recall": 0.95,
+            "f1": 0.86364,
+            "support": 40
+          },
+          "declined_cash_withdrawal": {
+            "precision": 0.75,
+            "recall": 0.975,
+            "f1": 0.84783,
+            "support": 40
+          },
+          "declined_transfer": {
+            "precision": 1.0,
+            "recall": 0.75,
+            "f1": 0.85714,
+            "support": 40
+          },
+          "terminate_account": {
+            "precision": 0.97561,
+            "recall": 1.0,
+            "f1": 0.98765,
+            "support": 40
+          },
+          "unable_to_verify_identity": {
+            "precision": 0.97368,
+            "recall": 0.925,
+            "f1": 0.94872,
+            "support": 40
+          }
+        },
+        "top_confusions": [
+          {
+            "true_intent": "declined_transfer",
+            "pred_intent": "declined_card_payment",
+            "count": 5
+          },
+          {
+            "true_intent": "card_swallowed",
+            "pred_intent": "declined_cash_withdrawal",
+            "count": 5
+          },
+          {
+            "true_intent": "declined_transfer",
+            "pred_intent": "failed_transfer",
+            "count": 4
+          },
+          {
+            "true_intent": "card_payment_not_recognised",
+            "pred_intent": "compromised_card",
+            "count": 3
+          },
+          {
+            "true_intent": "compromised_card",
+            "pred_intent": "lost_or_stolen_card",
+            "count": 3
+          },
+          {
+            "true_intent": "lost_or_stolen_card",
+            "pred_intent": "card_arrival",
+            "count": 2
+          },
+          {
+            "true_intent": "compromised_card",
+            "pred_intent": "direct_debit_payment_not_recognised",
+            "count": 2
+          },
+          {
+            "true_intent": "direct_debit_payment_not_recognised",
+            "pred_intent": "cash_withdrawal_not_recognised",
+            "count": 2
+          },
+          {
+            "true_intent": "card_not_working",
+            "pred_intent": "pin_blocked",
+            "count": 1
+          },
+          {
+            "true_intent": "card_not_working",
+            "pred_intent": "declined_card_payment",
+            "count": 1
+          }
+        ]
+      }
+    },
+    "student_hard_fp32": {
+      "accuracy": 0.8798701298701299,
+      "macro_f1": 0.8782669830727733,
+      "weighted_f1": 0.8782669830727732,
+      "param_count": 14374349,
+      "disk_size_mb": 54.842,
+      "latency_ms": {
+        "p50_ms": 5.0738,
+        "p95_ms": 6.2981,
+        "mean_ms": 5.1307,
+        "qps": 194.9062
+      },
+      "calibration": {
+        "ece": 0.21988342310507575,
+        "nll": 0.6902740001678467,
+        "mean_confidence": 0.6609531044960022,
+        "bins": [
+          {
+            "bin_low": 0.0,
+            "bin_high": 0.0667,
+            "count": 0,
+            "confidence": 0.0,
+            "accuracy": 0.0
+          },
+          {
+            "bin_low": 0.0667,
+            "bin_high": 0.1333,
+            "count": 0,
+            "confidence": 0.0,
+            "accuracy": 0.0
+          },
+          {
+            "bin_low": 0.1333,
+            "bin_high": 0.2,
+            "count": 8,
+            "confidence": 0.17431,
+            "accuracy": 0.125
+          },
+          {
+            "bin_low": 0.2,
+            "bin_high": 0.2667,
+            "count": 39,
+            "confidence": 0.23317,
+            "accuracy": 0.20513
+          },
+          {
+            "bin_low": 0.2667,
+            "bin_high": 0.3333,
+            "count": 66,
+            "confidence": 0.30239,
+            "accuracy": 0.39394
+          },
+          {
+            "bin_low": 0.3333,
+            "bin_high": 0.4,
+            "count": 168,
+            "confidence": 0.3738,
+            "accuracy": 0.69643
+          },
+          {
+            "bin_low": 0.4,
+            "bin_high": 0.4667,
+            "count": 272,
+            "confidence": 0.43509,
+            "accuracy": 0.66176
+          },
+          {
+            "bin_low": 0.4667,
+            "bin_high": 0.5333,
+            "count": 178,
+            "confidence": 0.50151,
+            "accuracy": 0.74719
+          },
+          {
+            "bin_low": 0.5333,
+            "bin_high": 0.6,
+            "count": 211,
+            "confidence": 0.56561,
+            "accuracy": 0.82464
+          },
+          {
+            "bin_low": 0.6,
+            "bin_high": 0.6667,
+            "count": 346,
+            "confidence": 0.63747,
+            "accuracy": 0.92486
+          },
+          {
+            "bin_low": 0.6667,
+            "bin_high": 0.7333,
+            "count": 516,
+            "confidence": 0.70296,
+            "accuracy": 0.95736
+          },
+          {
+            "bin_low": 0.7333,
+            "bin_high": 0.8,
+            "count": 537,
+            "confidence": 0.76734,
+            "accuracy": 0.97952
+          },
+          {
+            "bin_low": 0.8,
+            "bin_high": 0.8667,
+            "count": 616,
+            "confidence": 0.83193,
+            "accuracy": 0.98864
+          },
+          {
+            "bin_low": 0.8667,
+            "bin_high": 0.9333,
+            "count": 123,
+            "confidence": 0.87569,
+            "accuracy": 0.99187
+          },
+          {
+            "bin_low": 0.9333,
+            "bin_high": 1.0,
+            "count": 0,
+            "confidence": 0.0,
+            "accuracy": 0.0
+          }
+        ]
+      },
+      "urgent_audit": {
+        "urgent_macro_recall": 0.8645833333333334,
+        "urgent_macro_f1": 0.8529626662339034,
+        "per_intent": {
+          "compromised_card": {
+            "precision": 0.84211,
+            "recall": 0.8,
+            "f1": 0.82051,
+            "support": 40
+          },
+          "lost_or_stolen_card": {
+            "precision": 0.85366,
+            "recall": 0.875,
+            "f1": 0.8642,
+            "support": 40
+          },
+          "card_swallowed": {
+            "precision": 0.93939,
+            "recall": 0.775,
+            "f1": 0.84932,
+            "support": 40
+          },
+          "card_not_working": {
+            "precision": 0.78261,
+            "recall": 0.9,
+            "f1": 0.83721,
+            "support": 40
+          },
+          "card_payment_not_recognised": {
+            "precision": 0.85,
+            "recall": 0.85,
+            "f1": 0.85,
+            "support": 40
+          },
+          "direct_debit_payment_not_recognised": {
+            "precision": 0.8,
+            "recall": 0.8,
+            "f1": 0.8,
+            "support": 40
+          },
+          "cash_withdrawal_not_recognised": {
+            "precision": 0.80851,
+            "recall": 0.95,
+            "f1": 0.87356,
+            "support": 40
+          },
+          "declined_card_payment": {
+            "precision": 0.78261,
+            "recall": 0.9,
+            "f1": 0.83721,
+            "support": 40
+          },
+          "declined_cash_withdrawal": {
+            "precision": 0.83721,
+            "recall": 0.9,
+            "f1": 0.86747,
+            "support": 40
+          },
+          "declined_transfer": {
+            "precision": 0.93333,
+            "recall": 0.7,
+            "f1": 0.8,
+            "support": 40
+          },
+          "terminate_account": {
+            "precision": 0.95238,
+            "recall": 1.0,
+            "f1": 0.97561,
+            "support": 40
+          },
+          "unable_to_verify_identity": {
+            "precision": 0.80435,
+            "recall": 0.925,
+            "f1": 0.86047,
+            "support": 40
+          }
+        },
+        "top_confusions": [
+          {
+            "true_intent": "compromised_card",
+            "pred_intent": "lost_or_stolen_card",
+            "count": 4
+          },
+          {
+            "true_intent": "declined_transfer",
+            "pred_intent": "declined_card_payment",
+            "count": 4
+          },
+          {
+            "true_intent": "card_swallowed",
+            "pred_intent": "card_not_working",
+            "count": 4
+          },
+          {
+            "true_intent": "card_payment_not_recognised",
+            "pred_intent": "compromised_card",
+            "count": 3
+          },
+          {
+            "true_intent": "card_payment_not_recognised",
+            "pred_intent": "direct_debit_payment_not_recognised",
+            "count": 3
+          },
+          {
+            "true_intent": "direct_debit_payment_not_recognised",
+            "pred_intent": "card_payment_not_recognised",
+            "count": 3
+          },
+          {
+            "true_intent": "lost_or_stolen_card",
+            "pred_intent": "card_arrival",
+            "count": 2
+          },
+          {
+            "true_intent": "compromised_card",
+            "pred_intent": "direct_debit_payment_not_recognised",
+            "count": 2
+          },
+          {
+            "true_intent": "direct_debit_payment_not_recognised",
+            "pred_intent": "cash_withdrawal_not_recognised",
+            "count": 2
+          },
+          {
+            "true_intent": "declined_cash_withdrawal",
+            "pred_intent": "wrong_amount_of_cash_received",
+            "count": 2
+          }
+        ]
+      }
+    },
+    "student_distill_fp32": {
+      "accuracy": 0.9107142857142857,
+      "macro_f1": 0.9109221330756577,
+      "weighted_f1": 0.910922133075658,
+      "param_count": 14374349,
+      "disk_size_mb": 54.957,
+      "latency_ms": {
+        "p50_ms": 1.3184,
+        "p95_ms": 2.1525,
+        "mean_ms": 1.4146,
+        "qps": 706.9059
+      },
+      "calibration": {
+        "ece": 0.11828947686045974,
+        "nll": 0.48227035999298096,
+        "mean_confidence": 0.7925676703453064,
+        "bins": [
+          {
+            "bin_low": 0.0,
+            "bin_high": 0.0667,
+            "count": 0,
+            "confidence": 0.0,
+            "accuracy": 0.0
+          },
+          {
+            "bin_low": 0.0667,
+            "bin_high": 0.1333,
+            "count": 2,
+            "confidence": 0.10995,
+            "accuracy": 0.0
+          },
+          {
+            "bin_low": 0.1333,
+            "bin_high": 0.2,
+            "count": 9,
+            "confidence": 0.16994,
+            "accuracy": 0.22222
+          },
+          {
+            "bin_low": 0.2,
+            "bin_high": 0.2667,
+            "count": 14,
+            "confidence": 0.24074,
+            "accuracy": 0.57143
+          },
+          {
+            "bin_low": 0.2667,
+            "bin_high": 0.3333,
+            "count": 25,
+            "confidence": 0.30253,
+            "accuracy": 0.36
+          },
+          {
+            "bin_low": 0.3333,
+            "bin_high": 0.4,
+            "count": 76,
+            "confidence": 0.37871,
+            "accuracy": 0.76316
+          },
+          {
+            "bin_low": 0.4,
+            "bin_high": 0.4667,
+            "count": 118,
+            "confidence": 0.4384,
+            "accuracy": 0.67797
+          },
+          {
+            "bin_low": 0.4667,
+            "bin_high": 0.5333,
+            "count": 88,
+            "confidence": 0.49724,
+            "accuracy": 0.61364
+          },
+          {
+            "bin_low": 0.5333,
+            "bin_high": 0.6,
+            "count": 90,
+            "confidence": 0.56126,
+            "accuracy": 0.77778
+          },
+          {
+            "bin_low": 0.6,
+            "bin_high": 0.6667,
+            "count": 89,
+            "confidence": 0.63227,
+            "accuracy": 0.64045
+          },
+          {
+            "bin_low": 0.6667,
+            "bin_high": 0.7333,
+            "count": 167,
+            "confidence": 0.70303,
+            "accuracy": 0.80838
+          },
+          {
+            "bin_low": 0.7333,
+            "bin_high": 0.8,
+            "count": 287,
+            "confidence": 0.77373,
+            "accuracy": 0.90592
+          },
+          {
+            "bin_low": 0.8,
+            "bin_high": 0.8667,
+            "count": 754,
+            "confidence": 0.83849,
+            "accuracy": 0.95623
+          },
+          {
+            "bin_low": 0.8667,
+            "bin_high": 0.9333,
+            "count": 1246,
+            "confidence": 0.89683,
+            "accuracy": 0.99438
+          },
+          {
+            "bin_low": 0.9333,
+            "bin_high": 1.0,
+            "count": 115,
+            "confidence": 0.94114,
+            "accuracy": 0.97391
+          }
+        ]
+      },
+      "urgent_audit": {
+        "urgent_macro_recall": 0.8958333333333331,
+        "urgent_macro_f1": 0.8907603395294674,
+        "per_intent": {
+          "compromised_card": {
+            "precision": 0.94118,
+            "recall": 0.8,
+            "f1": 0.86486,
+            "support": 40
+          },
+          "lost_or_stolen_card": {
+            "precision": 0.82609,
+            "recall": 0.95,
+            "f1": 0.88372,
+            "support": 40
+          },
+          "card_swallowed": {
+            "precision": 1.0,
+            "recall": 0.85,
+            "f1": 0.91892,
+            "support": 40
+          },
+          "card_not_working": {
+            "precision": 0.88095,
+            "recall": 0.925,
+            "f1": 0.90244,
+            "support": 40
+          },
+          "card_payment_not_recognised": {
+            "precision": 0.92308,
+            "recall": 0.9,
+            "f1": 0.91139,
+            "support": 40
+          },
+          "direct_debit_payment_not_recognised": {
+            "precision": 0.875,
+            "recall": 0.875,
+            "f1": 0.875,
+            "support": 40
+          },
+          "cash_withdrawal_not_recognised": {
+            "precision": 0.95,
+            "recall": 0.95,
+            "f1": 0.95,
+            "support": 40
+          },
+          "declined_card_payment": {
+            "precision": 0.79167,
+            "recall": 0.95,
+            "f1": 0.86364,
+            "support": 40
+          },
+          "declined_cash_withdrawal": {
+            "precision": 0.7037,
+            "recall": 0.95,
+            "f1": 0.80851,
+            "support": 40
+          },
+          "declined_transfer": {
+            "precision": 0.96552,
+            "recall": 0.7,
+            "f1": 0.81159,
+            "support": 40
+          },
+          "terminate_account": {
+            "precision": 0.97561,
+            "recall": 1.0,
+            "f1": 0.98765,
+            "support": 40
+          },
+          "unable_to_verify_identity": {
+            "precision": 0.92308,
+            "recall": 0.9,
+            "f1": 0.91139,
+            "support": 40
+          }
+        },
+        "top_confusions": [
+          {
+            "true_intent": "card_swallowed",
+            "pred_intent": "declined_cash_withdrawal",
+            "count": 5
+          },
+          {
+            "true_intent": "declined_transfer",
+            "pred_intent": "declined_card_payment",
+            "count": 4
+          },
+          {
+            "true_intent": "declined_transfer",
+            "pred_intent": "failed_transfer",
+            "count": 3
+          },
+          {
+            "true_intent": "card_payment_not_recognised",
+            "pred_intent": "compromised_card",
+            "count": 2
+          },
+          {
+            "true_intent": "unable_to_verify_identity",
+            "pred_intent": "why_verify_identity",
+            "count": 2
+          },
+          {
+            "true_intent": "compromised_card",
+            "pred_intent": "lost_or_stolen_card",
+            "count": 2
+          },
+          {
+            "true_intent": "compromised_card",
+            "pred_intent": "direct_debit_payment_not_recognised",
+            "count": 2
+          },
+          {
+            "true_intent": "declined_transfer",
+            "pred_intent": "transaction_charged_twice",
+            "count": 2
+          },
+          {
+            "true_intent": "declined_card_payment",
+            "pred_intent": "reverted_card_payment?",
+            "count": 2
+          },
+          {
+            "true_intent": "card_not_working",
+            "pred_intent": "unable_to_verify_identity",
+            "count": 1
+          }
+        ]
+      }
+    },
+    "student_distill_int8": {
+      "accuracy": 0.8974025974025974,
+      "macro_f1": 0.8975421890487773,
+      "weighted_f1": 0.8975421890487778,
+      "param_count": 14374349,
+      "disk_size_mb": 13.916,
+      "latency_ms": {
+        "p50_ms": 0.6607,
+        "p95_ms": 1.2021,
+        "mean_ms": 0.7428,
+        "qps": 1346.2431
+      },
+      "calibration": {
+        "ece": 0.13931744767038468,
+        "nll": 0.5394133925437927,
+        "mean_confidence": 0.7580851912498474,
+        "bins": [
+          {
+            "bin_low": 0.0,
+            "bin_high": 0.0667,
+            "count": 0,
+            "confidence": 0.0,
+            "accuracy": 0.0
+          },
+          {
+            "bin_low": 0.0667,
+            "bin_high": 0.1333,
+            "count": 3,
+            "confidence": 0.11519,
+            "accuracy": 0.33333
+          },
+          {
+            "bin_low": 0.1333,
+            "bin_high": 0.2,
+            "count": 15,
+            "confidence": 0.16423,
+            "accuracy": 0.33333
+          },
+          {
+            "bin_low": 0.2,
+            "bin_high": 0.2667,
+            "count": 29,
+            "confidence": 0.23142,
+            "accuracy": 0.24138
+          },
+          {
+            "bin_low": 0.2667,
+            "bin_high": 0.3333,
+            "count": 58,
+            "confidence": 0.30576,
+            "accuracy": 0.5
+          },
+          {
+            "bin_low": 0.3333,
+            "bin_high": 0.4,
+            "count": 96,
+            "confidence": 0.36563,
+            "accuracy": 0.76042
+          },
+          {
+            "bin_low": 0.4,
+            "bin_high": 0.4667,
+            "count": 138,
+            "confidence": 0.43344,
+            "accuracy": 0.63768
+          },
+          {
+            "bin_low": 0.4667,
+            "bin_high": 0.5333,
+            "count": 127,
+            "confidence": 0.49966,
+            "accuracy": 0.71654
+          },
+          {
+            "bin_low": 0.5333,
+            "bin_high": 0.6,
+            "count": 85,
+            "confidence": 0.56925,
+            "accuracy": 0.68235
+          },
+          {
+            "bin_low": 0.6,
+            "bin_high": 0.6667,
+            "count": 141,
+            "confidence": 0.63726,
+            "accuracy": 0.77305
+          },
+          {
+            "bin_low": 0.6667,
+            "bin_high": 0.7333,
+            "count": 212,
+            "confidence": 0.69992,
+            "accuracy": 0.88679
+          },
+          {
+            "bin_low": 0.7333,
+            "bin_high": 0.8,
+            "count": 330,
+            "confidence": 0.7721,
+            "accuracy": 0.93333
+          },
+          {
+            "bin_low": 0.8,
+            "bin_high": 0.8667,
+            "count": 808,
+            "confidence": 0.83678,
+            "accuracy": 0.9604
+          },
+          {
+            "bin_low": 0.8667,
+            "bin_high": 0.9333,
+            "count": 941,
+            "confidence": 0.8933,
+            "accuracy": 0.99362
+          },
+          {
+            "bin_low": 0.9333,
+            "bin_high": 1.0,
+            "count": 97,
+            "confidence": 0.93963,
+            "accuracy": 0.98969
+          }
+        ]
+      },
+      "urgent_audit": {
+        "urgent_macro_recall": 0.8937499999999999,
+        "urgent_macro_f1": 0.8776697150391297,
+        "per_intent": {
+          "compromised_card": {
+            "precision": 0.94444,
+            "recall": 0.85,
+            "f1": 0.89474,
+            "support": 40
+          },
+          "lost_or_stolen_card": {
+            "precision": 0.76087,
+            "recall": 0.875,
+            "f1": 0.81395,
+            "support": 40
+          },
+          "card_swallowed": {
+            "precision": 0.94595,
+            "recall": 0.875,
+            "f1": 0.90909,
+            "support": 40
+          },
+          "card_not_working": {
+            "precision": 0.7451,
+            "recall": 0.95,
+            "f1": 0.83516,
+            "support": 40
+          },
+          "card_payment_not_recognised": {
+            "precision": 0.84091,
+            "recall": 0.925,
+            "f1": 0.88095,
+            "support": 40
+          },
+          "direct_debit_payment_not_recognised": {
+            "precision": 0.85366,
+            "recall": 0.875,
+            "f1": 0.8642,
+            "support": 40
+          },
+          "cash_withdrawal_not_recognised": {
+            "precision": 0.82609,
+            "recall": 0.95,
+            "f1": 0.88372,
+            "support": 40
+          },
+          "declined_card_payment": {
+            "precision": 0.80952,
+            "recall": 0.85,
+            "f1": 0.82927,
+            "support": 40
+          },
+          "declined_cash_withdrawal": {
+            "precision": 0.86364,
+            "recall": 0.95,
+            "f1": 0.90476,
+            "support": 40
+          },
+          "declined_transfer": {
+            "precision": 1.0,
+            "recall": 0.725,
+            "f1": 0.84058,
+            "support": 40
+          },
+          "terminate_account": {
+            "precision": 0.95238,
+            "recall": 1.0,
+            "f1": 0.97561,
+            "support": 40
+          },
+          "unable_to_verify_identity": {
+            "precision": 0.9,
+            "recall": 0.9,
+            "f1": 0.9,
+            "support": 40
+          }
+        },
+        "top_confusions": [
+          {
+            "true_intent": "compromised_card",
+            "pred_intent": "lost_or_stolen_card",
+            "count": 3
+          },
+          {
+            "true_intent": "declined_transfer",
+            "pred_intent": "declined_card_payment",
+            "count": 3
+          },
+          {
+            "true_intent": "declined_card_payment",
+            "pred_intent": "card_not_working",
+            "count": 3
+          },
+          {
+            "true_intent": "card_swallowed",
+            "pred_intent": "lost_or_stolen_card",
+            "count": 3
+          },
+          {
+            "true_intent": "lost_or_stolen_card",
+            "pred_intent": "card_arrival",
+            "count": 2
+          },
+          {
+            "true_intent": "card_payment_not_recognised",
+            "pred_intent": "compromised_card",
+            "count": 2
+          },
+          {
+            "true_intent": "unable_to_verify_identity",
+            "pred_intent": "why_verify_identity",
+            "count": 2
+          },
+          {
+            "true_intent": "direct_debit_payment_not_recognised",
+            "pred_intent": "cash_withdrawal_not_recognised",
+            "count": 2
+          },
+          {
+            "true_intent": "declined_transfer",
+            "pred_intent": "failed_transfer",
+            "count": 2
+          },
+          {
+            "true_intent": "declined_transfer",
+            "pred_intent": "transaction_charged_twice",
+            "count": 2
+          }
+        ]
+      }
+    }
+  },
+  "derived": {
+    "distillation_gain_macro_f1": 0.032655,
+    "int8_teacher_retention": 0.977678,
+    "quantization_delta_macro_f1": -0.01338,
+    "test_teacher_student_int8_agreement": 0.926623,
+    "speedup_p50_vs_teacher": 22.75,
+    "speedup_p95_vs_teacher": 21.47,
+    "disk_compression_vs_teacher": 30.05
+  }
+}

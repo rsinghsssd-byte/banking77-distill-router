@@ -1,0 +1,73 @@
+seed: 42
+
+dataset:
+  name: "PolyAI/banking77"
+  val_size: 0.15
+  max_length: 64
+  fallback_max_length: 96
+
+paths:
+  artifacts_dir: "artifacts"
+  splits_dir: "artifacts/splits"
+  teacher_logits_dir: "artifacts/teacher_logits"
+  models_dir: "artifacts/models"
+  onnx_dir: "artifacts/onnx"
+  reports_dir: "reports"
+
+baseline:
+  word_ngram_range: [1, 2]
+  char_ngram_range: [3, 5]
+  min_df: 2
+  c_grid: [1.0, 3.0, 5.0, 10.0]
+  max_iter: 1000
+
+teacher:
+  model_name: "bert-base-uncased"
+  batch_size: 16
+  grad_accum_steps: 2
+  eval_batch_size: 64
+  epochs: 5
+  lr: 3.0e-5
+  weight_decay: 0.01
+  warmup_ratio: 0.1
+  max_grad_norm: 1.0
+
+student:
+  model_name: "huawei-noah/TinyBERT_General_4L_312D"
+  fallback_model_name: "prajjwal1/bert-mini"
+  batch_size: 32
+  eval_batch_size: 64
+  epochs_hard: 12
+  epochs_distill: 15
+  lr: 1.0e-4
+  weight_decay: 0.01
+  warmup_ratio: 0.1
+  max_grad_norm: 1.0
+  temperature: 3.0
+  alpha: 0.7
+
+onnx:
+  opset_version: 14
+  intra_op_num_threads: 4
+  inter_op_num_threads: 1
+  parity_val_samples: 256
+  min_val_top1_agreement: 0.98
+
+benchmark:
+  warmup_runs: 50
+  timed_runs: 500
+  calibration_bins: 15
+
+urgent_intents:
+  - compromised_card
+  - lost_or_stolen_card
+  - card_swallowed
+  - card_not_working
+  - card_payment_not_recognised
+  - direct_debit_payment_not_recognised
+  - cash_withdrawal_not_recognised
+  - declined_card_payment
+  - declined_cash_withdrawal
+  - declined_transfer
+  - terminate_account
+  - unable_to_verify_identity
