@@ -1,5 +1,6 @@
 # Banking77 Intent Router — Two-Stage Knowledge Distillation
 
+- **Live Demo (Vercel):** https://banking77-distill-router-alpha.vercel.app/
 - **Pretrained Model (Hugging Face Hub):** https://huggingface.co/rajveer-s/banking77-tinybert-distilled
 - **Live FastAPI Backend (Modal):** https://rsinghsssd-byte--banking77-intent-router-routerapi-fastapi-app.us-east.modal.run
 - **Deployment:** Static frontend on Vercel (`vercel.json` -> `app/static`) + serverless FastAPI CPU backend on Modal (`modal_app.py`)
