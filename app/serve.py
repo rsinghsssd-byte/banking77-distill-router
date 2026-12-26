@@ -11,6 +11,7 @@ from typing import Any
 import numpy as np
 import torch
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, field_validator
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
@@ -82,6 +83,9 @@ class RouterRuntime:
         self.model_dir: str = ""
 
     def load(self) -> None:
+        if self.model is not None and self.tokenizer is not None:
+            return
+
         model_dir = _resolve_dir("MODEL_DIR", "artifacts/models/student_distill", "/app/model")
         splits_dir = _resolve_dir("SPLITS_DIR", "artifacts/splits", "/app/splits")
         config_path = Path(os.getenv("CONFIG_PATH", "configs/base.yaml"))
@@ -100,6 +104,10 @@ class RouterRuntime:
                 cfg_splits = Path(cfg.get("paths", {}).get("splits_dir", "artifacts/splits"))
                 if cfg_splits.exists():
                     splits_dir = cfg_splits
+
+        env_threads = os.getenv("CPU_NUM_THREADS")
+        if env_threads:
+            cpu_threads = int(env_threads)
 
         eda_path = splits_dir / "eda_stats.json"
         if eda_path.exists():
@@ -173,6 +181,17 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="Banking77 Distilled Intent Router", version="0.1.0", lifespan=lifespan)
+
+allowed_origins = [
+    origin.strip() for origin in os.getenv("ALLOWED_ORIGINS", "*").split(",") if origin.strip()
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type"],
+    allow_credentials=False,
+)
 
 
 @app.get("/", include_in_schema=False)

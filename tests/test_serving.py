@@ -87,3 +87,22 @@ def test_fastapi_serve_smoke() -> None:
         assert batch.json()["total_latency_ms"] >= 0.0
 
         assert client.post("/predict", json={"text": "   "}).status_code == 422
+
+        preflight = client.options(
+            "/predict",
+            headers={
+                "Origin": "https://example.vercel.app",
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "Content-Type",
+            },
+        )
+        assert preflight.status_code == 200
+        assert "access-control-allow-origin" in preflight.headers
+
+        from app.serve import runtime
+
+        model_ref = runtime.model
+        tokenizer_ref = runtime.tokenizer
+        runtime.load()
+        assert runtime.model is model_ref
+        assert runtime.tokenizer is tokenizer_ref

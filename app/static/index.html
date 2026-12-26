@@ -61,6 +61,7 @@
       color: #6b7280;
     }
     .status.ok { color: #166534; }
+    .status.waking { color: #92400e; }
     .status.err { color: #991b1b; }
 
     section {
@@ -288,7 +289,7 @@
       </div>
       <div class="links">
         <span class="status" id="status">Checking&hellip;</span>
-        <a href="/docs" target="_blank" rel="noopener">API Docs</a>
+        <a id="docs-link" href="/docs" target="_blank" rel="noopener">API Docs</a>
         <a href="https://github.com/rsinghsssd-byte/banking77-distill-router" target="_blank" rel="noopener">GitHub</a>
       </div>
     </header>
@@ -349,54 +350,115 @@
   </main>
 
   <script>
+    // Set this to your deployed Modal URL (e.g. "https://<user>--banking77-intent-router-routerapi-fastapi-app.modal.run")
+    const REMOTE_API_URL = "https://rsinghsssd-byte--banking77-intent-router-routerapi-fastapi-app.us-east.modal.run";
+    const IS_LOCAL = ["localhost", "127.0.0.1", ""].includes(window.location.hostname);
+    const API_BASE = IS_LOCAL ? "" : REMOTE_API_URL.replace(/\/$/, "");
+    const HEALTH_TIMEOUT_MS = 12000;
+    const HEALTH_RETRY_MS = 2500;
+    const HEALTH_MAX_ATTEMPTS = 15;
+
+    const STATIC_BENCHMARKS = [
+      { key: "tfidf_logreg", name: "TF-IDF + LogReg", macro_f1: 0.9088, urgent_recall: 0.9021, ece: 0.0967, p50_ms: 0.61, disk_mb: 10.6 },
+      { key: "teacher_bert", name: "BERT-base (Teacher)", macro_f1: 0.9180, urgent_recall: 0.9104, ece: 0.1407, p50_ms: 54.72, disk_mb: 417.9 },
+      { key: "student_hard", name: "TinyBERT (Hard Labels)", macro_f1: 0.8783, urgent_recall: 0.8646, ece: 0.2199, p50_ms: 3.97, disk_mb: 54.8 },
+      { key: "student_distill", name: "TinyBERT (Distilled)", macro_f1: 0.9109, urgent_recall: 0.8958, ece: 0.1183, p50_ms: 4.35, disk_mb: 54.8 },
+    ];
+
     const input = document.getElementById("msg-input");
     const submitBtn = document.getElementById("submit-btn");
     const errorBox = document.getElementById("error-box");
     const resultSection = document.getElementById("result-section");
+    const statusEl = document.getElementById("status");
+    const docsLink = document.getElementById("docs-link");
+
+    let backendReady = false;
+
+    if (!IS_LOCAL && !API_BASE) {
+      docsLink.style.display = "none";
+    } else {
+      docsLink.href = `${API_BASE}/docs`;
+    }
+
+    function setStatus(text, kind) {
+      statusEl.textContent = text;
+      statusEl.className = kind ? `status ${kind}` : "status";
+    }
 
     function formatLabel(label) {
       return label.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
     }
 
-    async function checkHealth() {
-      const el = document.getElementById("status");
+    function renderBenchmarks(rows) {
+      document.getElementById("bench-body").innerHTML = rows.map((row) => `
+        <tr class="${row.key === "student_distill" ? "selected" : ""}">
+          <td>${row.name}</td>
+          <td>${(row.macro_f1 * 100).toFixed(2)}%</td>
+          <td>${(row.urgent_recall * 100).toFixed(2)}%</td>
+          <td>${row.ece.toFixed(4)}</td>
+          <td>${row.p50_ms.toFixed(2)}</td>
+          <td>${row.disk_mb.toFixed(1)}</td>
+        </tr>
+      `).join("");
+    }
+
+    async function fetchWithTimeout(url, options = {}, timeoutMs = HEALTH_TIMEOUT_MS) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
       try {
-        const res = await fetch("/health");
-        if (!res.ok) throw new Error();
-        el.textContent = "Model ready";
-        el.className = "status ok";
+        return await fetch(url, { ...options, signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function checkHealth(attempt = 1) {
+      if (!IS_LOCAL && !API_BASE) {
+        setStatus("Backend URL not configured", "waking");
+        return;
+      }
+
+      if (!backendReady) {
+        setStatus("Waking model server\u2026", "waking");
+      }
+
+      try {
+        const res = await fetchWithTimeout(`${API_BASE}/health`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        backendReady = true;
+        setStatus("Model ready", "ok");
+        loadMetrics();
       } catch {
-        el.textContent = "Offline";
-        el.className = "status err";
+        if (attempt < HEALTH_MAX_ATTEMPTS) {
+          setTimeout(() => checkHealth(attempt + 1), HEALTH_RETRY_MS);
+        } else if (!backendReady) {
+          setStatus("Offline", "err");
+        }
       }
     }
 
     async function loadMetrics() {
+      if (!IS_LOCAL && !API_BASE) return;
       try {
-        const res = await fetch("/metrics");
-        if (!res.ok) throw new Error();
+        const res = await fetchWithTimeout(`${API_BASE}/metrics`);
+        if (!res.ok) return;
         const { models } = await res.json();
-        const rows = [
-          ["tfidf_logreg", "TF-IDF + LogReg"],
-          ["teacher_bert", "BERT-base (Teacher)"],
-          ["student_hard", "TinyBERT (Hard Labels)"],
-          ["student_distill", "TinyBERT (Distilled)"],
-        ];
-        document.getElementById("bench-body").innerHTML = rows.map(([key, name]) => {
-          const m = models[key];
-          return `
-            <tr class="${key === "student_distill" ? "selected" : ""}">
-              <td>${name}</td>
-              <td>${(m.macro_f1 * 100).toFixed(2)}%</td>
-              <td>${(m.urgent_audit.urgent_macro_recall * 100).toFixed(2)}%</td>
-              <td>${m.calibration.ece.toFixed(4)}</td>
-              <td>${m.latency_ms.p50_ms.toFixed(2)}</td>
-              <td>${m.disk_size_mb.toFixed(1)}</td>
-            </tr>
-          `;
-        }).join("");
+        const rows = STATIC_BENCHMARKS.map((entry) => {
+          const m = models[entry.key];
+          if (!m) return entry;
+          return {
+            key: entry.key,
+            name: entry.name,
+            macro_f1: m.macro_f1,
+            urgent_recall: m.urgent_audit.urgent_macro_recall,
+            ece: m.calibration.ece,
+            p50_ms: m.latency_ms.p50_ms,
+            disk_mb: m.disk_size_mb,
+          };
+        });
+        renderBenchmarks(rows);
       } catch {
-        document.getElementById("bench-section").style.display = "none";
+        // Keep the static verified locked-test benchmarks displayed.
       }
     }
 
@@ -408,11 +470,16 @@
         errorBox.style.display = "block";
         return;
       }
+      if (!IS_LOCAL && !API_BASE) {
+        errorBox.textContent = "Backend URL is not configured yet.";
+        errorBox.style.display = "block";
+        return;
+      }
 
       submitBtn.disabled = true;
-      submitBtn.textContent = "Running…";
+      submitBtn.textContent = backendReady ? "Running\u2026" : "Waking server & classifying\u2026";
       try {
-        const res = await fetch("/predict", {
+        const res = await fetch(`${API_BASE}/predict`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ text, top_k: 5 }),
@@ -422,6 +489,10 @@
           throw new Error(err.detail || `Error ${res.status}`);
         }
         const data = await res.json();
+        if (!backendReady) {
+          backendReady = true;
+          setStatus("Model ready", "ok");
+        }
         document.getElementById("intent-title").textContent = formatLabel(data.intent);
         document.getElementById("intent-code").textContent = data.intent;
 
@@ -463,8 +534,8 @@
       });
     });
 
+    renderBenchmarks(STATIC_BENCHMARKS);
     checkHealth();
-    loadMetrics();
   </script>
 </body>
 </html>

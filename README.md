@@ -1,7 +1,8 @@
 # Banking77 Intent Router — Two-Stage Knowledge Distillation
 
 - **Pretrained Model (Hugging Face Hub):** https://huggingface.co/rajveer-s/banking77-tinybert-distilled
-- **Streamlit Cloud Entrypoint:** `streamlit_app.py` (deploys directly from this repo on https://share.streamlit.io)
+- **Live FastAPI Backend (Modal):** https://rsinghsssd-byte--banking77-intent-router-routerapi-fastapi-app.us-east.modal.run
+- **Deployment:** Static frontend on Vercel (`vercel.json` -> `app/static`) + serverless FastAPI CPU backend on Modal (`modal_app.py`)
 
 A reproducible NLP compression and CPU-serving repository that routes cardmember support messages across **77 fine-grained banking intents** (`PolyAI/banking77`) by distilling `bert-base-uncased` (~109.5M params) into `TinyBERT_General_4L_312D` (~14.4M params) using pure PyTorch offline logit distillation.
 
@@ -48,10 +49,21 @@ Designed specifically for **Apple M1 MacBook Air (8 GB unified memory, 256 GB SS
 .venv/bin/pytest
 .venv/bin/ruff check src app tests
 
-# 4. Launch the light-mode FastAPI web UI or Streamlit app
+# 4. Launch the light-mode FastAPI web UI locally
 .venv/bin/uvicorn app.serve:app --host 127.0.0.1 --port 8000
-# or:
-.venv/bin/streamlit run streamlit_app.py
+```
+
+## Deployment (Modal + Vercel)
+
+```bash
+# 1. Authenticate and deploy the FastAPI backend on Modal
+.venv/bin/modal setup
+.venv/bin/modal deploy modal_app.py
+
+# 2. Set REMOTE_API_URL in app/static/index.html to the printed https://...modal.run URL
+
+# 3. Deploy the static frontend to Vercel (or import the GitHub repo in Vercel)
+npx vercel --prod
 ```
 
 Example request:
