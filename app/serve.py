@@ -1,4 +1,4 @@
-"""FastAPI CPU inference service for the distilled TinyBERT router."""
+"""FastAPI CPU inference service and web UI for the distilled TinyBERT router."""
 
 from __future__ import annotations
 
@@ -11,10 +11,13 @@ from typing import Any
 import numpy as np
 import torch
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, field_validator
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
 from src.utils import load_config, read_json, softmax
+
+STATIC_DIR = Path(__file__).parent / "static"
 
 
 class PredictRequest(BaseModel):
@@ -61,6 +64,14 @@ class BatchPredictResponse(BaseModel):
     total_latency_ms: float
 
 
+def _resolve_dir(env_name: str, default: str, docker_fallback: str) -> Path:
+    explicit = os.getenv(env_name)
+    if explicit:
+        return Path(explicit)
+    local_path = Path(default)
+    return local_path if local_path.exists() else Path(docker_fallback)
+
+
 class RouterRuntime:
     def __init__(self) -> None:
         self.model: Any = None
@@ -71,24 +82,28 @@ class RouterRuntime:
         self.model_dir: str = ""
 
     def load(self) -> None:
-        model_dir = Path(os.getenv("MODEL_DIR", "artifacts/models/student_distill"))
+        model_dir = _resolve_dir("MODEL_DIR", "artifacts/models/student_distill", "/app/model")
+        splits_dir = _resolve_dir("SPLITS_DIR", "artifacts/splits", "/app/splits")
         config_path = Path(os.getenv("CONFIG_PATH", "configs/base.yaml"))
         if not model_dir.exists():
             raise FileNotFoundError(f"model directory not found: {model_dir}")
 
         cpu_threads, max_length = 4, 64
         urgent_intents: set[str] = set()
-        splits_dir = Path("artifacts/splits")
 
         if config_path.exists():
             cfg = load_config(config_path)
             cpu_threads = int(cfg.get("benchmark", {}).get("cpu_num_threads", 4))
             max_length = int(cfg.get("dataset", {}).get("max_length", 64))
             urgent_intents = set(cfg.get("urgent_intents", []))
-            splits_dir = Path(cfg.get("paths", {}).get("splits_dir", "artifacts/splits"))
-            eda_path = splits_dir / "eda_stats.json"
-            if eda_path.exists():
-                max_length = int(read_json(eda_path).get("effective_max_length", max_length))
+            if not os.getenv("SPLITS_DIR"):
+                cfg_splits = Path(cfg.get("paths", {}).get("splits_dir", "artifacts/splits"))
+                if cfg_splits.exists():
+                    splits_dir = cfg_splits
+
+        eda_path = splits_dir / "eda_stats.json"
+        if eda_path.exists():
+            max_length = int(read_json(eda_path).get("effective_max_length", max_length))
 
         torch.set_num_threads(cpu_threads)
         self.tokenizer = AutoTokenizer.from_pretrained(model_dir)
@@ -160,6 +175,14 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(title="Banking77 Distilled Intent Router", version="0.1.0", lifespan=lifespan)
 
 
+@app.get("/", include_in_schema=False)
+def index() -> FileResponse:
+    page = STATIC_DIR / "index.html"
+    if not page.exists():
+        raise HTTPException(status_code=404, detail="UI not found")
+    return FileResponse(page)
+
+
 @app.get("/health")
 def health() -> dict[str, Any]:
     if runtime.model is None:
@@ -171,6 +194,14 @@ def health() -> dict[str, Any]:
         "max_length": runtime.max_length,
         "device": "cpu",
     }
+
+
+@app.get("/metrics")
+def metrics() -> dict[str, Any]:
+    summary_path = Path(os.getenv("SUMMARY_PATH", "reports/ablation_summary.json"))
+    if not summary_path.exists():
+        raise HTTPException(status_code=404, detail="ablation summary not found")
+    return read_json(summary_path)
 
 
 @app.post("/predict", response_model=PredictResponse)

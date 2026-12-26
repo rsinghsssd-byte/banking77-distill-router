@@ -1,5 +1,8 @@
 # Banking77 Intent Router — Two-Stage Knowledge Distillation
 
+- **Pretrained Model (Hugging Face Hub):** https://huggingface.co/rajveer-s/banking77-tinybert-distilled
+- **Streamlit Cloud Entrypoint:** `streamlit_app.py` (deploys directly from this repo on https://share.streamlit.io)
+
 A reproducible NLP compression and CPU-serving repository that routes cardmember support messages across **77 fine-grained banking intents** (`PolyAI/banking77`) by distilling `bert-base-uncased` (~109.5M params) into `TinyBERT_General_4L_312D` (~14.4M params) using pure PyTorch offline logit distillation.
 
 ## Architecture Overview
@@ -45,8 +48,10 @@ Designed specifically for **Apple M1 MacBook Air (8 GB unified memory, 256 GB SS
 .venv/bin/pytest
 .venv/bin/ruff check src app tests
 
-# 4. Launch the FastAPI CPU server
+# 4. Launch the light-mode FastAPI web UI or Streamlit app
 .venv/bin/uvicorn app.serve:app --host 127.0.0.1 --port 8000
+# or:
+.venv/bin/streamlit run streamlit_app.py
 ```
 
 Example request:

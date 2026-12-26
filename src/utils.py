@@ -14,7 +14,6 @@ from typing import Any
 import numpy as np
 import torch
 import yaml
-from sklearn.metrics import accuracy_score, f1_score
 
 
 def load_config(path: str | Path = "configs/base.yaml") -> dict[str, Any]:
@@ -100,6 +99,8 @@ def save_checkpoint(model: Any, tokenizer: Any, save_dir: Path) -> None:
 
 
 def classification_metrics(y_true: np.ndarray, y_pred: np.ndarray) -> dict[str, float]:
+    from sklearn.metrics import accuracy_score, f1_score
+
     return {
         "accuracy": float(accuracy_score(y_true, y_pred)),
         "macro_f1": float(f1_score(y_true, y_pred, average="macro", zero_division=0)),

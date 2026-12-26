@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Banking77 Intent Router</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #f9fafb;
+      color: #111827;
+      line-height: 1.5;
+      padding: 36px 16px 64px;
+    }
+
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      color: #111827;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: #6b7280;
+      margin-top: 2px;
+    }
+
+    .links {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 0.84rem;
+      color: #6b7280;
+    }
+
+    .links a {
+      color: #374151;
+      text-decoration: none;
+    }
+    .links a:hover { color: #1d4ed8; text-decoration: underline; }
+
+    .status {
+      font-size: 0.8rem;
+      color: #6b7280;
+    }
+    .status.ok { color: #166534; }
+    .status.err { color: #991b1b; }
+
+    section {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    .section-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #4b5563;
+      margin-bottom: 10px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 92px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      color: #111827;
+      background: #ffffff;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      resize: vertical;
+      outline: none;
+    }
+    textarea:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px #dbeafe;
+    }
+
+    .examples {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 12px 0 14px;
+    }
+
+    .chip {
+      background: #f3f4f6;
+      border: 1px solid #e5e7eb;
+      color: #374151;
+      border-radius: 5px;
+      padding: 4px 9px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .chip:hover {
+      background: #e5e7eb;
+      color: #111827;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .hint {
+      font-size: 0.76rem;
+      color: #9ca3af;
+    }
+
+    button.submit {
+      background: #1d4ed8;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 18px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    button.submit:hover { background: #1e40af; }
+    button.submit:disabled { background: #93c5fd; cursor: wait; }
+
+    .error {
+      margin-top: 10px;
+      font-size: 0.84rem;
+      color: #991b1b;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 6px;
+      padding: 8px 10px;
+      display: none;
+    }
+
+    .result-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+
+    .intent-title {
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: #111827;
+    }
+
+    .intent-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem;
+      color: #4b5563;
+      margin-top: 2px;
+    }
+
+    .tag {
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+    .tag.urgent {
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+    }
+    .tag.standard {
+      background: #f0fdf4;
+      color: #166534;
+      border: 1px solid #bbf7d0;
+    }
+
+    .meta {
+      font-size: 0.83rem;
+      color: #6b7280;
+      margin-bottom: 16px;
+    }
+    .meta strong { color: #111827; font-weight: 600; }
+
+    .bars {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: minmax(150px, 1.3fr) 1fr 48px;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.8rem;
+    }
+
+    .bar-name {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #374151;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .bar-track {
+      height: 7px;
+      background: #f3f4f6;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: #2563eb;
+      border-radius: 4px;
+    }
+    .bar-fill.other { background: #cbd5e1; }
+
+    .bar-pct {
+      text-align: right;
+      color: #4b5563;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    th, td {
+      padding: 8px 6px;
+      text-align: right;
+      border-bottom: 1px solid #f3f4f6;
+      font-variant-numeric: tabular-nums;
+    }
+
+    th:first-child, td:first-child { text-align: left; }
+
+    th {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #6b7280;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    tr.selected td {
+      font-weight: 600;
+      color: #111827;
+      background: #f8fafc;
+    }
+
+    @media (max-width: 560px) {
+      .bar-row { grid-template-columns: 1fr 48px; }
+      .bar-track { grid-column: 1 / -1; order: 3; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>Banking77 Intent Router</h1>
+        <p class="subtitle">Distilled TinyBERT &middot; 77 banking support intents</p>
+      </div>
+      <div class="links">
+        <span class="status" id="status">Checking&hellip;</span>
+        <a href="/docs" target="_blank" rel="noopener">API Docs</a>
+        <a href="https://github.com/rsinghsssd-byte/banking77-distill-router" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </header>
+
+    <section>
+      <div class="section-label">Support Message</div>
+      <textarea id="msg-input" placeholder="Type a customer message, e.g. Someone stole my card"></textarea>
+
+      <div class="examples">
+        <button class="chip" data-text="Someone stole my card and made unauthorized charges!">Stolen card</button>
+        <button class="chip" data-text="The ATM swallowed my card and wouldn't give it back">ATM swallowed card</button>
+        <button class="chip" data-text="Why was my bank transfer declined?">Declined transfer</button>
+        <button class="chip" data-text="The app keeps failing to verify my identity">Verify identity</button>
+        <button class="chip" data-text="When will my new card arrive in the mail?">Card arrival</button>
+        <button class="chip" data-text="What exchange rate do you use for foreign payments?">Exchange rate</button>
+      </div>
+
+      <div class="actions">
+        <span class="hint">Cmd/Ctrl + Enter to classify</span>
+        <button class="submit" id="submit-btn">Classify</button>
+      </div>
+      <div class="error" id="error-box"></div>
+    </section>
+
+    <section id="result-section" style="display: none;">
+      <div class="section-label">Prediction</div>
+      <div class="result-head">
+        <div>
+          <div class="intent-title" id="intent-title"></div>
+          <div class="intent-code" id="intent-code"></div>
+        </div>
+        <span class="tag" id="urgency-tag"></span>
+      </div>
+      <div class="meta">
+        Confidence: <strong id="conf-val"></strong> &middot; Latency: <strong id="lat-val"></strong>
+      </div>
+      <div class="bars" id="bars"></div>
+    </section>
+
+    <section id="bench-section">
+      <div class="section-label">Locked Test Set Results (n = 3,080)</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>Macro-F1</th>
+              <th>Urgent Recall</th>
+              <th>ECE</th>
+              <th>p50 (ms)</th>
+              <th>Size (MB)</th>
+            </tr>
+          </thead>
+          <tbody id="bench-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const input = document.getElementById("msg-input");
+    const submitBtn = document.getElementById("submit-btn");
+    const errorBox = document.getElementById("error-box");
+    const resultSection = document.getElementById("result-section");
+
+    function formatLabel(label) {
+      return label.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+    }
+
+    async function checkHealth() {
+      const el = document.getElementById("status");
+      try {
+        const res = await fetch("/health");
+        if (!res.ok) throw new Error();
+        el.textContent = "Model ready";
+        el.className = "status ok";
+      } catch {
+        el.textContent = "Offline";
+        el.className = "status err";
+      }
+    }
+
+    async function loadMetrics() {
+      try {
+        const res = await fetch("/metrics");
+        if (!res.ok) throw new Error();
+        const { models } = await res.json();
+        const rows = [
+          ["tfidf_logreg", "TF-IDF + LogReg"],
+          ["teacher_bert", "BERT-base (Teacher)"],
+          ["student_hard", "TinyBERT (Hard Labels)"],
+          ["student_distill", "TinyBERT (Distilled)"],
+        ];
+        document.getElementById("bench-body").innerHTML = rows.map(([key, name]) => {
+          const m = models[key];
+          return `
+            <tr class="${key === "student_distill" ? "selected" : ""}">
+              <td>${name}</td>
+              <td>${(m.macro_f1 * 100).toFixed(2)}%</td>
+              <td>${(m.urgent_audit.urgent_macro_recall * 100).toFixed(2)}%</td>
+              <td>${m.calibration.ece.toFixed(4)}</td>
+              <td>${m.latency_ms.p50_ms.toFixed(2)}</td>
+              <td>${m.disk_size_mb.toFixed(1)}</td>
+            </tr>
+          `;
+        }).join("");
+      } catch {
+        document.getElementById("bench-section").style.display = "none";
+      }
+    }
+
+    async function classify() {
+      const text = input.value.trim();
+      errorBox.style.display = "none";
+      if (!text) {
+        errorBox.textContent = "Please enter a message.";
+        errorBox.style.display = "block";
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Running…";
+      try {
+        const res = await fetch("/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, top_k: 5 }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || `Error ${res.status}`);
+        }
+        const data = await res.json();
+        document.getElementById("intent-title").textContent = formatLabel(data.intent);
+        document.getElementById("intent-code").textContent = data.intent;
+
+        const tag = document.getElementById("urgency-tag");
+        tag.textContent = data.is_urgent ? "Urgent" : "Standard";
+        tag.className = `tag ${data.is_urgent ? "urgent" : "standard"}`;
+
+        document.getElementById("conf-val").textContent = `${(data.confidence * 100).toFixed(1)}%`;
+        document.getElementById("lat-val").textContent = `${data.latency_ms.toFixed(2)} ms`;
+
+        document.getElementById("bars").innerHTML = data.top_k.map((item, i) => `
+          <div class="bar-row">
+            <span class="bar-name" title="${item.intent}">${item.intent}</span>
+            <div class="bar-track">
+              <div class="bar-fill ${i > 0 ? "other" : ""}" style="width: ${(item.confidence * 100).toFixed(2)}%"></div>
+            </div>
+            <span class="bar-pct">${(item.confidence * 100).toFixed(1)}%</span>
+          </div>
+        `).join("");
+
+        resultSection.style.display = "block";
+      } catch (err) {
+        errorBox.textContent = err.message;
+        errorBox.style.display = "block";
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Classify";
+      }
+    }
+
+    submitBtn.addEventListener("click", classify);
+    input.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") classify();
+    });
+    document.querySelectorAll(".chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        input.value = chip.dataset.text;
+        classify();
+      });
+    });
+
+    checkHealth();
+    loadMetrics();
+  </script>
+</body>
+</html>

@@ -52,6 +52,14 @@ def test_fastapi_serve_smoke() -> None:
     from app.serve import app
 
     with TestClient(app) as client:
+        index = client.get("/")
+        assert index.status_code == 200
+        assert "text/html" in index.headers["content-type"]
+
+        metrics = client.get("/metrics")
+        assert metrics.status_code == 200
+        assert "student_distill" in metrics.json()["models"]
+
         health = client.get("/health")
         assert health.status_code == 200
         assert health.json()["status"] == "ok"
