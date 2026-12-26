@@ -31,14 +31,11 @@ def test_alpha_one_matches_kl_t_squared() -> None:
 
     loss_fn = DistillationLoss(alpha=1.0, temperature=temp)
     actual = loss_fn(student_logits, labels, teacher_logits)
-    expected = (
-        F.kl_div(
-            F.log_softmax(student_logits.float() / temp, dim=-1),
-            F.softmax(teacher_logits.float() / temp, dim=-1),
-            reduction="batchmean",
-        )
-        * (temp**2)
-    )
+    expected = F.kl_div(
+        F.log_softmax(student_logits.float() / temp, dim=-1),
+        F.softmax(teacher_logits.float() / temp, dim=-1),
+        reduction="batchmean",
+    ) * (temp**2)
     assert torch.allclose(actual, expected, atol=1e-6)
 
 

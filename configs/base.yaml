@@ -11,7 +11,6 @@ paths:
   splits_dir: "artifacts/splits"
   teacher_logits_dir: "artifacts/teacher_logits"
   models_dir: "artifacts/models"
-  onnx_dir: "artifacts/onnx"
   reports_dir: "reports"
 
 baseline:
@@ -34,7 +33,6 @@ teacher:
 
 student:
   model_name: "huawei-noah/TinyBERT_General_4L_312D"
-  fallback_model_name: "prajjwal1/bert-mini"
   batch_size: 32
   eval_batch_size: 64
   epochs_hard: 12
@@ -46,14 +44,8 @@ student:
   temperature: 3.0
   alpha: 0.7
 
-onnx:
-  opset_version: 14
-  intra_op_num_threads: 4
-  inter_op_num_threads: 1
-  parity_val_samples: 256
-  min_val_top1_agreement: 0.98
-
 benchmark:
+  cpu_num_threads: 4
   warmup_runs: 50
   timed_runs: 500
   calibration_bins: 15

@@ -1,4 +1,4 @@
-"""Stage 5: Master locked-test evaluation, high-urgency audit, calibration, charts & README."""
+"""Stage 4: Locked-test evaluation, urgent-intent audit, calibration, charts, and README sync."""
 
 from __future__ import annotations
 
@@ -10,70 +10,59 @@ from pathlib import Path
 from typing import Any
 
 import joblib
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
 import torch
 from sklearn.metrics import accuracy_score, f1_score, precision_recall_fscore_support
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
-from src.data import get_effective_max_length, load_label_map, load_split
-from src.export_onnx import create_ort_session
+from src.data import get_max_length, load_label_map, load_split
+from src.plotting import plot_calibration, plot_pareto, plot_urgent_recall
 from src.utils import (
     cleanup_memory,
     count_parameters,
     dir_size_mb,
     file_size_mb,
+    get_logger,
     load_config,
-    save_json,
-    setup_logging,
+    softmax,
+    summarize_latencies,
+    write_json,
 )
 
-logger = setup_logging("evaluate")
+log = get_logger("evaluate")
+
+REPORT_ORDER = [
+    ("tfidf_logreg", "TF-IDF (word+char) + LogReg"),
+    ("teacher_bert", "Teacher: `bert-base-uncased`"),
+    ("student_hard", "Control Student: TinyBERT (Hard Labels)"),
+    ("student_distill", "Distilled Student: TinyBERT (Distilled)"),
+]
 
 
-def softmax_f32(logits: np.ndarray) -> np.ndarray:
-    """Numerically stable float32 softmax over last axis."""
-    x = logits.astype(np.float32)
-    x = x - np.max(x, axis=-1, keepdims=True)
-    exp_x = np.exp(x)
-    return exp_x / np.sum(exp_x, axis=-1, keepdims=True)
-
-
-def compute_calibration(
-    probs: np.ndarray,
-    labels: np.ndarray,
-    n_bins: int = 15,
-) -> dict[str, Any]:
-    """Compute ECE, NLL, mean confidence, and reliability diagram bin statistics."""
+def compute_calibration(probs: np.ndarray, labels: np.ndarray, n_bins: int = 15) -> dict[str, Any]:
     probs_f32 = probs.astype(np.float32)
-    eps = 1e-12
-    true_probs = np.clip(probs_f32[np.arange(len(labels)), labels], eps, 1.0)
-    nll = float(-np.mean(np.log(true_probs)))
-
+    nll = float(-np.mean(np.log(np.clip(probs_f32[np.arange(len(labels)), labels], 1e-12, 1.0))))
     confidences = probs_f32.max(axis=-1)
-    preds = probs_f32.argmax(axis=-1)
-    correct = (preds == labels).astype(np.float32)
+    correct = (probs_f32.argmax(axis=-1) == labels).astype(np.float32)
 
-    bin_edges = np.linspace(0.0, 1.0, n_bins + 1)
+    edges = np.linspace(0.0, 1.0, n_bins + 1)
     ece = 0.0
-    bins_data: list[dict[str, float | int]] = []
+    bins: list[dict[str, float | int]] = []
     n = len(labels)
 
     for i in range(n_bins):
-        lo, hi = bin_edges[i], bin_edges[i + 1]
-        if i == 0:
-            mask = (confidences >= lo) & (confidences <= hi)
-        else:
-            mask = (confidences > lo) & (confidences <= hi)
+        lo, hi = edges[i], edges[i + 1]
+        mask = (
+            (confidences >= lo) & (confidences <= hi)
+            if i == 0
+            else (confidences > lo) & (confidences <= hi)
+        )
         count = int(mask.sum())
         if count > 0:
             avg_conf = float(confidences[mask].mean())
             avg_acc = float(correct[mask].mean())
             ece += (count / n) * abs(avg_acc - avg_conf)
-            bins_data.append(
+            bins.append(
                 {
                     "bin_low": round(float(lo), 4),
                     "bin_high": round(float(hi), 4),
@@ -83,7 +72,7 @@ def compute_calibration(
                 }
             )
         else:
-            bins_data.append(
+            bins.append(
                 {
                     "bin_low": round(float(lo), 4),
                     "bin_high": round(float(hi), 4),
@@ -97,7 +86,7 @@ def compute_calibration(
         "ece": float(ece),
         "nll": nll,
         "mean_confidence": float(confidences.mean()),
-        "bins": bins_data,
+        "bins": bins,
     }
 
 
@@ -108,360 +97,120 @@ def compute_urgent_audit(
     label2id: dict[str, int],
     urgent_intents: list[str],
 ) -> dict[str, Any]:
-    """Compute per-intent precision/recall/F1 and top confusions for urgent banking intents."""
-    num_labels = len(id2label)
-    labels_all = np.arange(num_labels)
     precision, recall, f1, support = precision_recall_fscore_support(
-        y_true, y_pred, labels=labels_all, average=None, zero_division=0
+        y_true, y_pred, labels=np.arange(len(id2label)), average=None, zero_division=0
     )
-
-    per_intent: dict[str, dict[str, float | int]] = {}
-    urgent_recalls: list[float] = []
-    urgent_f1s: list[float] = []
-    for name in urgent_intents:
-        idx = label2id[name]
-        per_intent[name] = {
-            "precision": round(float(precision[idx]), 5),
-            "recall": round(float(recall[idx]), 5),
-            "f1": round(float(f1[idx]), 5),
-            "support": int(support[idx]),
+    per_intent = {
+        name: {
+            "precision": round(float(precision[label2id[name]]), 5),
+            "recall": round(float(recall[label2id[name]]), 5),
+            "f1": round(float(f1[label2id[name]]), 5),
+            "support": int(support[label2id[name]]),
         }
-        urgent_recalls.append(float(recall[idx]))
-        urgent_f1s.append(float(f1[idx]))
-
-    urgent_id_set = {label2id[name] for name in urgent_intents}
-    confusion_counter: Counter[tuple[str, str]] = Counter()
-    for t, p in zip(y_true, y_pred, strict=True):
-        if int(t) in urgent_id_set and int(t) != int(p):
-            confusion_counter[(id2label[int(t)], id2label[int(p)])] += 1
-
-    top_confusions = [
-        {"true_intent": pair[0], "pred_intent": pair[1], "count": int(cnt)}
-        for pair, cnt in confusion_counter.most_common(10)
-    ]
-
-    return {
-        "urgent_macro_recall": float(np.mean(urgent_recalls)),
-        "urgent_macro_f1": float(np.mean(urgent_f1s)),
-        "per_intent": per_intent,
-        "top_confusions": top_confusions,
+        for name in urgent_intents
     }
-
-
-def _summarize_latency(latencies_ms: np.ndarray) -> dict[str, float]:
-    mean_ms = float(latencies_ms.mean())
+    urgent_ids = {label2id[name] for name in urgent_intents}
+    confusions = Counter(
+        (id2label[int(t)], id2label[int(p)])
+        for t, p in zip(y_true, y_pred, strict=True)
+        if int(t) in urgent_ids and int(t) != int(p)
+    )
     return {
-        "p50_ms": float(np.percentile(latencies_ms, 50)),
-        "p95_ms": float(np.percentile(latencies_ms, 95)),
-        "mean_ms": mean_ms,
-        "qps": float(1000.0 / mean_ms) if mean_ms > 0 else 0.0,
+        "urgent_macro_recall": float(np.mean([v["recall"] for v in per_intent.values()])),
+        "urgent_macro_f1": float(np.mean([v["f1"] for v in per_intent.values()])),
+        "per_intent": per_intent,
+        "top_confusions": [
+            {"true_intent": true, "pred_intent": pred, "count": int(cnt)}
+            for (true, pred), cnt in confusions.most_common(10)
+        ],
     }
 
 
 def _eval_tfidf(
-    model_path: Path,
-    texts: list[str],
-    warmup_runs: int,
-    timed_runs: int,
-) -> tuple[np.ndarray, dict[str, float], float, int | None]:
-    logger.info("Evaluating tfidf_logreg on locked test split...")
+    model_path: Path, texts: list[str], warmup: int, runs: int
+) -> tuple[np.ndarray, dict[str, float], float, None]:
+    log.info("evaluating tfidf_logreg")
     pipe = joblib.load(model_path)
     probs = pipe.predict_proba(texts).astype(np.float32)
 
     n = len(texts)
-    for i in range(warmup_runs):
-        _ = pipe.predict_proba([texts[i % n]])
-    lat = np.empty(timed_runs, dtype=np.float64)
-    for i in range(timed_runs):
+    for i in range(warmup):
+        pipe.predict_proba([texts[i % n]])
+    lat = np.empty(runs, dtype=np.float64)
+    for i in range(runs):
         t0 = time.perf_counter()
-        _ = pipe.predict_proba([texts[i % n]])
+        pipe.predict_proba([texts[i % n]])
         lat[i] = (time.perf_counter() - t0) * 1000.0
 
     size_mb = file_size_mb(model_path)
     del pipe
     cleanup_memory()
-    return probs, _summarize_latency(lat), size_mb, None
-
-
-def _eval_onnx_cpu(
-    onnx_path: Path,
-    tokenizer_dir: Path,
-    texts: list[str],
-    max_length: int,
-    warmup_runs: int,
-    timed_runs: int,
-    intra_threads: int,
-    inter_threads: int,
-    label: str,
-    param_count: int | None,
-) -> tuple[np.ndarray, np.ndarray, dict[str, float], float, int | None]:
-    logger.info("Evaluating %s (%s) on locked test split...", label, onnx_path.name)
-    tokenizer = AutoTokenizer.from_pretrained(tokenizer_dir)
-    session = create_ort_session(onnx_path, intra_threads, inter_threads)
-
-    all_logits: list[np.ndarray] = []
-    batch_size = 64
-    for i in range(0, len(texts), batch_size):
-        enc = tokenizer(
-            texts[i : i + batch_size],
-            padding=True,
-            truncation=True,
-            max_length=max_length,
-            return_tensors="np",
-        )
-        logits = session.run(
-            ["logits"],
-            {
-                "input_ids": enc["input_ids"].astype(np.int64),
-                "attention_mask": enc["attention_mask"].astype(np.int64),
-            },
-        )[0]
-        all_logits.append(logits.astype(np.float32))
-    full_logits = np.concatenate(all_logits, axis=0)
-    probs = softmax_f32(full_logits)
-
-    n = len(texts)
-    for i in range(warmup_runs):
-        enc = tokenizer(
-            texts[i % n],
-            truncation=True,
-            max_length=max_length,
-            return_tensors="np",
-        )
-        _ = session.run(
-            ["logits"],
-            {
-                "input_ids": enc["input_ids"].astype(np.int64),
-                "attention_mask": enc["attention_mask"].astype(np.int64),
-            },
-        )
-
-    lat = np.empty(timed_runs, dtype=np.float64)
-    for i in range(timed_runs):
-        text = texts[i % n]
-        t0 = time.perf_counter()
-        enc = tokenizer(text, truncation=True, max_length=max_length, return_tensors="np")
-        _ = session.run(
-            ["logits"],
-            {
-                "input_ids": enc["input_ids"].astype(np.int64),
-                "attention_mask": enc["attention_mask"].astype(np.int64),
-            },
-        )
-        lat[i] = (time.perf_counter() - t0) * 1000.0
-
-    size_mb = file_size_mb(onnx_path)
-    del session, tokenizer
-    cleanup_memory()
-    return full_logits, probs, _summarize_latency(lat), size_mb, param_count
+    return probs, summarize_latencies(lat), size_mb, None
 
 
 def _eval_pytorch_cpu(
     model_dir: Path,
     texts: list[str],
     max_length: int,
-    warmup_runs: int,
-    timed_runs: int,
-    intra_threads: int,
+    warmup: int,
+    runs: int,
+    num_threads: int,
     label: str,
-) -> tuple[np.ndarray, np.ndarray, dict[str, float], float, int]:
-    logger.info("Evaluating %s (PyTorch CPU) on locked test split...", label)
+) -> tuple[np.ndarray, dict[str, float], float, int]:
+    log.info("evaluating %s (CPU, threads=%d)", label, num_threads)
     prev_threads = torch.get_num_threads()
-    torch.set_num_threads(intra_threads)
+    torch.set_num_threads(num_threads)
 
     tokenizer = AutoTokenizer.from_pretrained(model_dir)
     model = AutoModelForSequenceClassification.from_pretrained(model_dir).to("cpu").eval()
-    param_count = count_parameters(model)
+    params = count_parameters(model)
 
-    all_logits: list[np.ndarray] = []
-    batch_size = 64
-    with torch.no_grad():
-        for i in range(0, len(texts), batch_size):
+    chunks: list[np.ndarray] = []
+    with torch.inference_mode():
+        for i in range(0, len(texts), 64):
             enc = tokenizer(
-                texts[i : i + batch_size],
+                texts[i : i + 64],
                 padding=True,
                 truncation=True,
                 max_length=max_length,
                 return_tensors="pt",
             )
-            out = model(input_ids=enc["input_ids"], attention_mask=enc["attention_mask"]).logits
-            all_logits.append(out.to(dtype=torch.float32).numpy())
-    full_logits = np.concatenate(all_logits, axis=0)
-    probs = softmax_f32(full_logits)
+            logits = model(input_ids=enc["input_ids"], attention_mask=enc["attention_mask"]).logits
+            chunks.append(logits.to(dtype=torch.float32).numpy())
 
-    n = len(texts)
-    with torch.no_grad():
-        for i in range(warmup_runs):
+        n = len(texts)
+        for i in range(warmup):
             enc = tokenizer(
                 texts[i % n], truncation=True, max_length=max_length, return_tensors="pt"
             )
-            _ = model(input_ids=enc["input_ids"], attention_mask=enc["attention_mask"]).logits
+            model(input_ids=enc["input_ids"], attention_mask=enc["attention_mask"])
 
-        lat = np.empty(timed_runs, dtype=np.float64)
-        for i in range(timed_runs):
-            text = texts[i % n]
+        lat = np.empty(runs, dtype=np.float64)
+        for i in range(runs):
             t0 = time.perf_counter()
-            enc = tokenizer(text, truncation=True, max_length=max_length, return_tensors="pt")
-            _ = model(input_ids=enc["input_ids"], attention_mask=enc["attention_mask"]).logits
+            enc = tokenizer(
+                texts[i % n], truncation=True, max_length=max_length, return_tensors="pt"
+            )
+            model(input_ids=enc["input_ids"], attention_mask=enc["attention_mask"])
             lat[i] = (time.perf_counter() - t0) * 1000.0
 
-    weight_files = list(model_dir.glob("*.safetensors")) + list(model_dir.glob("*.bin"))
-    size_mb = (
-        sum(file_size_mb(p) for p in weight_files) if weight_files else dir_size_mb(model_dir)
-    )
+    weights = list(model_dir.glob("*.safetensors")) + list(model_dir.glob("*.bin"))
+    size_mb = sum(file_size_mb(p) for p in weights) if weights else dir_size_mb(model_dir)
     torch.set_num_threads(prev_threads)
     del model, tokenizer
     cleanup_memory()
-    return full_logits, probs, _summarize_latency(lat), size_mb, param_count
+    return softmax(np.concatenate(chunks, axis=0)), summarize_latencies(lat), size_mb, params
 
 
-def _plot_pareto(results: dict[str, Any], out_path: Path) -> None:
-    display = {
-        "tfidf_logreg": ("TF-IDF + LogReg", "#64748b", "s"),
-        "teacher_bert_fp32": ("Teacher BERT-base (FP32 ONNX)", "#dc2626", "o"),
-        "student_hard_fp32": ("Student TinyBERT Hard (PyTorch CPU)", "#f59e0b", "^"),
-        "student_distill_fp32": ("Student TinyBERT Distill (FP32 ONNX)", "#2563eb", "D"),
-        "student_distill_int8": ("Student TinyBERT Distill (INT8 ONNX)", "#10b981", "*"),
-    }
-    fig, ax = plt.subplots(figsize=(9.0, 5.4), dpi=150)
-    for key, (label, color, marker) in display.items():
-        if key not in results:
-            continue
-        m = results[key]
-        x = m["latency_ms"]["p50_ms"]
-        y = m["macro_f1"] * 100.0
-        size_mb = max(m["disk_size_mb"], 1.0)
-        bubble = 80 + size_mb * 2.5
-        ax.scatter(
-            x,
-            y,
-            s=bubble,
-            c=color,
-            marker=marker,
-            alpha=0.88,
-            edgecolors="black",
-            linewidths=0.8,
-            label=f"{label} ({size_mb:.1f} MB)",
-            zorder=4,
-        )
-        offset_y = 0.65 if key != "student_distill_fp32" else -1.15
-        ax.annotate(
-            f"{y:.2f}%\n{x:.2f} ms",
-            (x, y),
-            xytext=(0, 12 if offset_y > 0 else -24),
-            textcoords="offset points",
-            ha="center",
-            fontsize=7.5,
-            color="#111827",
-        )
-
-    ax.set_xscale("log")
-    ax.set_xlabel("Single-Query End-to-End CPU Latency p50 (ms, log scale)")
-    ax.set_ylabel("Locked Test Macro-F1 (%)")
-    ax.set_title("Banking77 Pareto Frontier: Macro-F1 vs. CPU Latency (bubble size ∝ disk MB)")
-    ax.grid(True, which="both", alpha=0.25)
-    ax.legend(loc="lower left", fontsize=8.0, frameon=True)
-    fig.tight_layout()
-    fig.savefig(out_path, dpi=150)
-    plt.close(fig)
-
-
-def _plot_calibration(results: dict[str, Any], out_path: Path) -> None:
-    colors = {
-        "tfidf_logreg": ("TF-IDF + LogReg", "#64748b"),
-        "teacher_bert_fp32": ("Teacher BERT-base", "#dc2626"),
-        "student_hard_fp32": ("Student Hard", "#f59e0b"),
-        "student_distill_fp32": ("Student Distill FP32", "#2563eb"),
-        "student_distill_int8": ("Student Distill INT8", "#10b981"),
-    }
-    fig, ax = plt.subplots(figsize=(7.6, 6.2), dpi=150)
-    ax.plot([0, 1], [0, 1], "k--", linewidth=1.2, alpha=0.7, label="Perfect Calibration")
-
-    for key, (label, color) in colors.items():
-        if key not in results:
-            continue
-        cal = results[key]["calibration"]
-        xs = [b["confidence"] for b in cal["bins"] if b["count"] >= 10]
-        ys = [b["accuracy"] for b in cal["bins"] if b["count"] >= 10]
-        ax.plot(
-            xs,
-            ys,
-            marker="o",
-            markersize=4.5,
-            linewidth=1.8,
-            color=color,
-            label=f"{label} (ECE={cal['ece']:.4f})",
-        )
-
-    ax.set_xlim(0.0, 1.0)
-    ax.set_ylim(0.0, 1.02)
-    ax.set_xlabel("Mean Predicted Confidence")
-    ax.set_ylabel("Empirical Accuracy")
-    ax.set_title("Reliability Curves on Locked Banking77 Test Set (15 bins)")
-    ax.grid(alpha=0.25)
-    ax.legend(loc="upper left", fontsize=8.5, frameon=True)
-    fig.tight_layout()
-    fig.savefig(out_path, dpi=150)
-    plt.close(fig)
-
-
-def _plot_urgent_recall(
-    results: dict[str, Any],
-    urgent_intents: list[str],
-    out_path: Path,
-) -> None:
-    keys = [
-        ("tfidf_logreg", "TF-IDF + LogReg", "#94a3b8"),
-        ("teacher_bert_fp32", "Teacher BERT-base", "#dc2626"),
-        ("student_hard_fp32", "Student Hard", "#f59e0b"),
-        ("student_distill_int8", "Student Distill INT8", "#10b981"),
-    ]
-    present = [(k, lbl, c) for k, lbl, c in keys if k in results]
-    n_intents = len(urgent_intents)
-    y = np.arange(n_intents)
-    height = 0.8 / len(present)
-
-    fig, ax = plt.subplots(figsize=(10.5, 7.2), dpi=150)
-    for idx, (k, lbl, color) in enumerate(present):
-        recalls = [
-            results[k]["urgent_audit"]["per_intent"][name]["recall"] for name in urgent_intents
-        ]
-        offset = (idx - (len(present) - 1) / 2.0) * height
-        ax.barh(y + offset, recalls, height=height * 0.92, label=lbl, color=color, alpha=0.9)
-
-    ax.set_yticks(y)
-    ax.set_yticklabels(urgent_intents, fontsize=9)
-    ax.invert_yaxis()
-    ax.set_xlim(0.5, 1.02)
-    ax.set_xlabel("Recall on Locked Test Set")
-    ax.set_title("High-Urgency Financial Intent Recall Audit")
-    ax.grid(axis="x", alpha=0.25)
-    ax.legend(loc="lower left", fontsize=8.5, frameon=True)
-    fig.tight_layout()
-    fig.savefig(out_path, dpi=150)
-    plt.close(fig)
-
-
-def _build_markdown_report(summary: dict[str, Any], urgent_intents: list[str]) -> str:
-    models = summary["models"]
-    derived = summary["derived"]
-    order = [
-        ("tfidf_logreg", "TF-IDF (word+char) + LogReg"),
-        ("teacher_bert_fp32", "Teacher: `bert-base-uncased` (FP32 ONNX)"),
-        ("student_hard_fp32", "Control Student: TinyBERT Hard (PyTorch CPU)"),
-        ("student_distill_fp32", "Distilled Student: TinyBERT (FP32 ONNX)"),
-        ("student_distill_int8", "Distilled Student: TinyBERT (INT8 ONNX)"),
-    ]
-
+def format_report(summary: dict[str, Any], urgent_intents: list[str]) -> str:
+    models, derived = summary["models"], summary["derived"]
     lines = [
         "### Master Ablation Table (Locked Test Split, n=3,080)",
         "",
         "| System | Accuracy | Macro-F1 | Urgent Recall | ECE | p50 (ms) | p95 (ms) | QPS | Disk (MB) |",  # noqa: E501
         "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
-    for key, label in order:
-        if key not in models:
-            continue
+    for key, label in REPORT_ORDER:
         m = models[key]
         lines.append(
             f"| {label} | {m['accuracy'] * 100:.2f}% | {m['macro_f1'] * 100:.2f}% | "
@@ -476,14 +225,12 @@ def _build_markdown_report(summary: dict[str, Any], urgent_intents: list[str]) -
             "",
             "### Key Compression & Distillation Takeaways",
             "",
-            f"- **Distillation Gain (FP32 vs Hard Control):** "
+            f"- **Distillation Gain (vs Hard Control):** "
             f"`{derived['distillation_gain_macro_f1'] * 100:+.2f} pp` Macro-F1",
-            f"- **Teacher Retention (INT8 ONNX vs Teacher):** "
-            f"`{derived['int8_teacher_retention'] * 100:.2f}%` of teacher Macro-F1",
-            f"- **Quantization Delta (INT8 vs FP32 Student):** "
-            f"`{derived['quantization_delta_macro_f1'] * 100:+.2f} pp` Macro-F1",
-            f"- **Test Teacher-Student Top-1 Fidelity (INT8):** "
-            f"`{derived['test_teacher_student_int8_agreement'] * 100:.2f}%`",
+            f"- **Teacher Retention (Distilled Student vs Teacher):** "
+            f"`{derived['student_teacher_retention'] * 100:.2f}%` of teacher Macro-F1",
+            f"- **Test Teacher-Student Top-1 Fidelity:** "
+            f"`{derived['test_teacher_student_agreement'] * 100:.2f}%`",
             f"- **CPU Latency Speedup vs Teacher (p50 / p95):** "
             f"`{derived['speedup_p50_vs_teacher']:.2f}x` / "
             f"`{derived['speedup_p95_vs_teacher']:.2f}x`",
@@ -492,36 +239,36 @@ def _build_markdown_report(summary: dict[str, Any], urgent_intents: list[str]) -
             "",
             "### High-Urgency Financial Intent Recall Audit",
             "",
-            "| Urgent Intent | Support | TF-IDF | Teacher | Hard Student | Distill INT8 |",
+            "| Urgent Intent | Support | TF-IDF | Teacher | Hard Student | Distill Student |",
             "|---|---:|---:|---:|---:|---:|",
         ]
     )
-
     for intent in urgent_intents:
-        sup = models["teacher_bert_fp32"]["urgent_audit"]["per_intent"][intent]["support"]
-        r_tf = models["tfidf_logreg"]["urgent_audit"]["per_intent"][intent]["recall"] * 100
-        r_te = models["teacher_bert_fp32"]["urgent_audit"]["per_intent"][intent]["recall"] * 100
-        r_ha = models["student_hard_fp32"]["urgent_audit"]["per_intent"][intent]["recall"] * 100
-        r_in = models["student_distill_int8"]["urgent_audit"]["per_intent"][intent]["recall"] * 100
+        sup = models["teacher_bert"]["urgent_audit"]["per_intent"][intent]["support"]
+        recalls = [
+            models[k]["urgent_audit"]["per_intent"][intent]["recall"] * 100
+            for k in ("tfidf_logreg", "teacher_bert", "student_hard", "student_distill")
+        ]
         lines.append(
-            f"| `{intent}` | {sup} | {r_tf:.1f}% | {r_te:.1f}% | {r_ha:.1f}% | {r_in:.1f}% |"
+            f"| `{intent}` | {sup} | {recalls[0]:.1f}% | {recalls[1]:.1f}% | "
+            f"{recalls[2]:.1f}% | {recalls[3]:.1f}% |"
         )
 
-    top_conf = models["student_distill_int8"]["urgent_audit"]["top_confusions"]
+    top_conf = models["student_distill"]["urgent_audit"]["top_confusions"]
     if top_conf:
         lines.extend(
             [
                 "",
-                "### Top Urgent-Intent Confusions (Distilled INT8 Student)",
+                "### Top Urgent-Intent Confusions (Distilled Student)",
                 "",
                 "| True Intent | Predicted Intent | Count |",
                 "|---|---|---:|",
+                *[
+                    f"| `{c['true_intent']}` | `{c['pred_intent']}` | {c['count']} |"
+                    for c in top_conf[:5]
+                ],
             ]
         )
-        for item in top_conf[:5]:
-            lines.append(
-                f"| `{item['true_intent']}` | `{item['pred_intent']}` | {item['count']} |"
-            )
 
     lines.extend(
         [
@@ -537,31 +284,26 @@ def _build_markdown_report(summary: dict[str, Any], urgent_intents: list[str]) -
     return "\n".join(lines) + "\n"
 
 
-def _update_readme_results(readme_path: Path, markdown_block: str) -> None:
+def sync_readme(readme_path: Path, markdown_block: str) -> None:
     if not readme_path.exists():
-        logger.warning("README.md not found at '%s'; skipping auto-populate.", readme_path)
         return
     content = readme_path.read_text(encoding="utf-8")
     pattern = re.compile(r"<!-- RESULTS_START -->.*?<!-- RESULTS_END -->", re.DOTALL)
-    replacement = f"<!-- RESULTS_START -->\n\n{markdown_block}\n<!-- RESULTS_END -->"
     if pattern.search(content):
-        updated = pattern.sub(replacement, content)
+        updated = pattern.sub(
+            f"<!-- RESULTS_START -->\n\n{markdown_block}\n<!-- RESULTS_END -->", content
+        )
         readme_path.write_text(updated, encoding="utf-8")
-        logger.info("Auto-populated results section in '%s'.", readme_path)
-    else:
-        logger.warning("Markers <!-- RESULTS_START/END --> not found in README.md.")
 
 
 def run_evaluation(config_path: str | Path = "configs/base.yaml") -> dict[str, Any]:
-    """Run Stage 5 evaluation strictly on the locked official test split."""
     cfg = load_config(config_path)
     splits_dir = Path(cfg["paths"]["splits_dir"])
     models_dir = Path(cfg["paths"]["models_dir"])
-    onnx_dir = Path(cfg["paths"]["onnx_dir"])
     reports_dir = Path(cfg["paths"]["reports_dir"])
     reports_dir.mkdir(parents=True, exist_ok=True)
 
-    max_length = get_effective_max_length(cfg)
+    max_length = get_max_length(cfg)
     label_map = load_label_map(splits_dir)
     id2label = {int(k): v for k, v in label_map["id2label"].items()}
     label2id = {k: int(v) for k, v in label_map["label2id"].items()}
@@ -570,42 +312,25 @@ def run_evaluation(config_path: str | Path = "configs/base.yaml") -> dict[str, A
     test_rows = load_split(splits_dir, "test")
     texts = [r["text"] for r in test_rows]
     y_true = np.array([int(r["label"]) for r in test_rows], dtype=np.int64)
-    logger.info("Loaded locked test split: n=%d rows, %d classes.", len(y_true), len(id2label))
+    log.info("locked test split n=%d classes=%d", len(y_true), len(id2label))
 
-    warmup_runs = int(cfg["benchmark"]["warmup_runs"])
-    timed_runs = int(cfg["benchmark"]["timed_runs"])
-    n_bins = int(cfg["benchmark"]["calibration_bins"])
-    intra_threads = int(cfg["onnx"]["intra_op_num_threads"])
-    inter_threads = int(cfg["onnx"]["inter_op_num_threads"])
-
-    teacher_meta = (
-        Path(cfg["paths"]["teacher_logits_dir"]) / "metadata.json"
+    bcfg = cfg["benchmark"]
+    threads, warmup, runs, n_bins = (
+        int(bcfg["cpu_num_threads"]),
+        int(bcfg["warmup_runs"]),
+        int(bcfg["timed_runs"]),
+        int(bcfg["calibration_bins"]),
     )
-    teacher_params = None
-    if teacher_meta.exists():
-        import json
 
-        teacher_params = int(json.loads(teacher_meta.read_text())["param_count"])
-
-    student_distill_meta = models_dir / "student_distill" / "val_metrics.json"
-    student_params = None
-    if student_distill_meta.exists():
-        import json
-
-        student_params = int(json.loads(student_distill_meta.read_text())["param_count"])
-
-    def _package_metrics(
-        probs: np.ndarray,
-        latency: dict[str, float],
-        disk_mb: float,
-        param_count: int | None,
+    def package(
+        probs: np.ndarray, latency: dict[str, float], disk_mb: float, params: int | None
     ) -> dict[str, Any]:
         y_pred = probs.argmax(axis=-1)
         return {
             "accuracy": float(accuracy_score(y_true, y_pred)),
             "macro_f1": float(f1_score(y_true, y_pred, average="macro", zero_division=0)),
             "weighted_f1": float(f1_score(y_true, y_pred, average="weighted", zero_division=0)),
-            "param_count": param_count,
+            "param_count": params,
             "disk_size_mb": round(disk_mb, 3),
             "latency_ms": {k: round(v, 4) for k, v in latency.items()},
             "calibration": compute_calibration(probs, y_true, n_bins=n_bins),
@@ -615,106 +340,41 @@ def run_evaluation(config_path: str | Path = "configs/base.yaml") -> dict[str, A
         }
 
     results: dict[str, Any] = {}
-
-    # 1. TF-IDF + LogReg
     tf_probs, tf_lat, tf_mb, tf_params = _eval_tfidf(
-        models_dir / "tfidf_logreg" / "model.joblib", texts, warmup_runs, timed_runs
+        models_dir / "tfidf_logreg" / "model.joblib", texts, warmup, runs
     )
-    results["tfidf_logreg"] = _package_metrics(tf_probs, tf_lat, tf_mb, tf_params)
+    results["tfidf_logreg"] = package(tf_probs, tf_lat, tf_mb, tf_params)
 
-    # 2. Teacher BERT-base FP32 ONNX
-    teacher_logits, teacher_probs, teacher_lat, teacher_mb, t_params = _eval_onnx_cpu(
-        onnx_dir / "teacher_fp32.onnx",
-        models_dir / "teacher",
-        texts,
-        max_length,
-        warmup_runs,
-        timed_runs,
-        intra_threads,
-        inter_threads,
-        label="teacher_bert_fp32",
-        param_count=teacher_params,
-    )
-    teacher_preds = teacher_logits.argmax(axis=-1)
-    results["teacher_bert_fp32"] = _package_metrics(
-        teacher_probs, teacher_lat, teacher_mb, t_params
-    )
-    del teacher_logits, teacher_probs
+    preds_by_key: dict[str, np.ndarray] = {}
+    for key in ("teacher_bert", "student_hard", "student_distill"):
+        subdir = "teacher" if key == "teacher_bert" else key
+        probs, lat, mb, params = _eval_pytorch_cpu(
+            models_dir / subdir, texts, max_length, warmup, runs, threads, key
+        )
+        preds_by_key[key] = probs.argmax(axis=-1)
+        results[key] = package(probs, lat, mb, params)
+        del probs
 
-    # 3. Control Student Hard Labels (PyTorch CPU)
-    _, hard_probs, hard_lat, hard_mb, h_params = _eval_pytorch_cpu(
-        models_dir / "student_hard",
-        texts,
-        max_length,
-        warmup_runs,
-        timed_runs,
-        intra_threads,
-        label="student_hard_fp32",
-    )
-    results["student_hard_fp32"] = _package_metrics(hard_probs, hard_lat, hard_mb, h_params)
-    del hard_probs
-
-    # 4. Distilled Student FP32 ONNX
-    _, dist_fp32_probs, dist_fp32_lat, dist_fp32_mb, df_params = _eval_onnx_cpu(
-        onnx_dir / "student_distill_fp32.onnx",
-        onnx_dir / "tokenizer",
-        texts,
-        max_length,
-        warmup_runs,
-        timed_runs,
-        intra_threads,
-        inter_threads,
-        label="student_distill_fp32",
-        param_count=student_params,
-    )
-    results["student_distill_fp32"] = _package_metrics(
-        dist_fp32_probs, dist_fp32_lat, dist_fp32_mb, df_params
-    )
-    del dist_fp32_probs
-
-    # 5. Distilled Student Dynamic INT8 ONNX
-    int8_logits, int8_probs, int8_lat, int8_mb, di_params = _eval_onnx_cpu(
-        onnx_dir / "student_distill_int8.onnx",
-        onnx_dir / "tokenizer",
-        texts,
-        max_length,
-        warmup_runs,
-        timed_runs,
-        intra_threads,
-        inter_threads,
-        label="student_distill_int8",
-        param_count=student_params,
-    )
-    int8_preds = int8_logits.argmax(axis=-1)
-    results["student_distill_int8"] = _package_metrics(int8_probs, int8_lat, int8_mb, di_params)
-    del int8_logits, int8_probs
-
-    teacher_f1 = results["teacher_bert_fp32"]["macro_f1"]
-    hard_f1 = results["student_hard_fp32"]["macro_f1"]
-    dist_fp32_f1 = results["student_distill_fp32"]["macro_f1"]
-    int8_f1 = results["student_distill_int8"]["macro_f1"]
-
+    teacher_f1 = results["teacher_bert"]["macro_f1"]
+    dist_f1 = results["student_distill"]["macro_f1"]
     derived = {
-        "distillation_gain_macro_f1": round(dist_fp32_f1 - hard_f1, 6),
-        "int8_teacher_retention": round(int8_f1 / teacher_f1, 6) if teacher_f1 > 0 else 0.0,
-        "quantization_delta_macro_f1": round(int8_f1 - dist_fp32_f1, 6),
-        "test_teacher_student_int8_agreement": round(
-            float((int8_preds == teacher_preds).mean()), 6
+        "distillation_gain_macro_f1": round(dist_f1 - results["student_hard"]["macro_f1"], 6),
+        "student_teacher_retention": round(dist_f1 / teacher_f1, 6) if teacher_f1 > 0 else 0.0,
+        "test_teacher_student_agreement": round(
+            float((preds_by_key["student_distill"] == preds_by_key["teacher_bert"]).mean()), 6
         ),
         "speedup_p50_vs_teacher": round(
-            results["teacher_bert_fp32"]["latency_ms"]["p50_ms"]
-            / results["student_distill_int8"]["latency_ms"]["p50_ms"],
+            results["teacher_bert"]["latency_ms"]["p50_ms"]
+            / results["student_distill"]["latency_ms"]["p50_ms"],
             2,
         ),
         "speedup_p95_vs_teacher": round(
-            results["teacher_bert_fp32"]["latency_ms"]["p95_ms"]
-            / results["student_distill_int8"]["latency_ms"]["p95_ms"],
+            results["teacher_bert"]["latency_ms"]["p95_ms"]
+            / results["student_distill"]["latency_ms"]["p95_ms"],
             2,
         ),
         "disk_compression_vs_teacher": round(
-            results["teacher_bert_fp32"]["disk_size_mb"]
-            / results["student_distill_int8"]["disk_size_mb"],
-            2,
+            results["teacher_bert"]["disk_size_mb"] / results["student_distill"]["disk_size_mb"], 2
         ),
     }
 
@@ -722,44 +382,36 @@ def run_evaluation(config_path: str | Path = "configs/base.yaml") -> dict[str, A
         "test_size": len(y_true),
         "num_labels": len(id2label),
         "max_length": max_length,
-        "benchmark": {
-            "warmup_runs": warmup_runs,
-            "timed_runs": timed_runs,
-            "intra_op_num_threads": intra_threads,
-            "inter_op_num_threads": inter_threads,
-        },
+        "benchmark": {"cpu_num_threads": threads, "warmup_runs": warmup, "timed_runs": runs},
         "models": results,
         "derived": derived,
     }
+    write_json(summary, reports_dir / "ablation_summary.json")
+    markdown = format_report(summary, urgent_intents)
+    (reports_dir / "ablation_table.md").write_text(markdown, encoding="utf-8")
 
-    save_json(summary, reports_dir / "ablation_summary.json")
-    markdown_report = _build_markdown_report(summary, urgent_intents)
-    (reports_dir / "ablation_table.md").write_text(markdown_report, encoding="utf-8")
+    plot_pareto(results, reports_dir / "pareto_accuracy_vs_latency.png")
+    plot_calibration(results, reports_dir / "calibration_reliability.png")
+    plot_urgent_recall(results, urgent_intents, reports_dir / "urgent_intents_recall.png")
+    sync_readme(Path("README.md"), markdown)
 
-    _plot_pareto(results, reports_dir / "pareto_accuracy_vs_latency.png")
-    _plot_calibration(results, reports_dir / "calibration_reliability.png")
-    _plot_urgent_recall(results, urgent_intents, reports_dir / "urgent_intents_recall.png")
-    _update_readme_results(Path("README.md"), markdown_report)
-
-    logger.info("Evaluation complete! Saved reports and charts to '%s'.", reports_dir)
-    logger.info(
-        "INT8 Student: acc=%.2f%% | macro_f1=%.2f%% | p50=%.2f ms (%.2fx faster) | "
-        "%.2f MB (%.2fx smaller)",
-        results["student_distill_int8"]["accuracy"] * 100,
-        int8_f1 * 100,
-        results["student_distill_int8"]["latency_ms"]["p50_ms"],
+    log.info(
+        "distilled acc=%.2f%% macro_f1=%.2f%% p50=%.2fms (%.2fx faster) "
+        "size=%.2fMB (%.2fx smaller)",
+        results["student_distill"]["accuracy"] * 100,
+        dist_f1 * 100,
+        results["student_distill"]["latency_ms"]["p50_ms"],
         derived["speedup_p50_vs_teacher"],
-        results["student_distill_int8"]["disk_size_mb"],
+        results["student_distill"]["disk_size_mb"],
         derived["disk_compression_vs_teacher"],
     )
     return summary
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Stage 5: Locked test evaluation & reports.")
-    parser.add_argument("--config", type=str, default="configs/base.yaml")
-    args = parser.parse_args()
-    run_evaluation(args.config)
+    parser = argparse.ArgumentParser(description="Stage 4: Locked-test evaluation and reports.")
+    parser.add_argument("--config", default="configs/base.yaml")
+    run_evaluation(parser.parse_args().config)
 
 
 if __name__ == "__main__":

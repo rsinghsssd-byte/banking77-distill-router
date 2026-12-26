@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "banking77-distill-router"
 version = "0.1.0"
-description = "Banking77 intent routing via two-stage offline knowledge distillation and dynamic INT8 ONNX serving."
+description = "Banking77 intent routing via two-stage offline knowledge distillation (BERT-base -> TinyBERT) and FastAPI CPU serving."
 readme = "README.md"
 requires-python = ">=3.11,<3.14"
 dependencies = [
@@ -16,8 +16,6 @@ dependencies = [
     "numpy>=1.26.0",
     "scipy>=1.13.0",
     "pyyaml>=6.0",
-    "onnx>=1.16.0",
-    "onnxruntime>=1.19.0",
     "fastapi>=0.115.0",
     "uvicorn>=0.30.0",
     "pydantic>=2.7.0",

@@ -3,10 +3,9 @@
   "num_labels": 77,
   "max_length": 64,
   "benchmark": {
+    "cpu_num_threads": 4,
     "warmup_runs": 50,
-    "timed_runs": 500,
-    "intra_op_num_threads": 4,
-    "inter_op_num_threads": 1
+    "timed_runs": 500
   },
   "models": {
     "tfidf_logreg": {
@@ -16,10 +15,10 @@
       "param_count": null,
       "disk_size_mb": 10.594,
       "latency_ms": {
-        "p50_ms": 0.6319,
-        "p95_ms": 0.7749,
-        "mean_ms": 0.6517,
-        "qps": 1534.5549
+        "p50_ms": 0.6124,
+        "p95_ms": 0.7618,
+        "mean_ms": 0.6316,
+        "qps": 1583.1864
       },
       "calibration": {
         "ece": 0.09668215012129444,
@@ -135,7 +134,7 @@
       },
       "urgent_audit": {
         "urgent_macro_recall": 0.9020833333333335,
-        "urgent_macro_f1": 0.89073408788139,
+        "urgent_macro_f1": 0.8907341666666667,
         "per_intent": {
           "compromised_card": {
             "precision": 0.90244,
@@ -264,21 +263,21 @@
         ]
       }
     },
-    "teacher_bert_fp32": {
+    "teacher_bert": {
       "accuracy": 0.9178571428571428,
       "macro_f1": 0.9180347970883876,
       "weighted_f1": 0.9180347970883879,
       "param_count": 109541453,
-      "disk_size_mb": 418.188,
+      "disk_size_mb": 417.89,
       "latency_ms": {
-        "p50_ms": 15.0342,
-        "p95_ms": 25.8115,
-        "mean_ms": 16.1231,
-        "qps": 62.0229
+        "p50_ms": 54.7194,
+        "p95_ms": 59.5061,
+        "mean_ms": 54.4679,
+        "qps": 18.3594
       },
       "calibration": {
-        "ece": 0.14069530169491645,
-        "nll": 0.4596177935600281,
+        "ece": 0.1406953178829961,
+        "nll": 0.4596177041530609,
         "mean_confidence": 0.7772914171218872,
         "bins": [
           {
@@ -299,7 +298,7 @@
             "bin_low": 0.1333,
             "bin_high": 0.2,
             "count": 12,
-            "confidence": 0.16277,
+            "confidence": 0.16276,
             "accuracy": 0.25
           },
           {
@@ -390,7 +389,7 @@
       },
       "urgent_audit": {
         "urgent_macro_recall": 0.9104166666666668,
-        "urgent_macro_f1": 0.9005107268304986,
+        "urgent_macro_f1": 0.9005116666666666,
         "per_intent": {
           "compromised_card": {
             "precision": 0.89189,
@@ -519,17 +518,17 @@
         ]
       }
     },
-    "student_hard_fp32": {
+    "student_hard": {
       "accuracy": 0.8798701298701299,
       "macro_f1": 0.8782669830727733,
       "weighted_f1": 0.8782669830727732,
       "param_count": 14374349,
       "disk_size_mb": 54.842,
       "latency_ms": {
-        "p50_ms": 5.0738,
-        "p95_ms": 6.2981,
-        "mean_ms": 5.1307,
-        "qps": 194.9062
+        "p50_ms": 3.9664,
+        "p95_ms": 4.9664,
+        "mean_ms": 4.0283,
+        "qps": 248.2424
       },
       "calibration": {
         "ece": 0.21988342310507575,
@@ -645,7 +644,7 @@
       },
       "urgent_audit": {
         "urgent_macro_recall": 0.8645833333333334,
-        "urgent_macro_f1": 0.8529626662339034,
+        "urgent_macro_f1": 0.8529633333333333,
         "per_intent": {
           "compromised_card": {
             "precision": 0.84211,
@@ -774,22 +773,22 @@
         ]
       }
     },
-    "student_distill_fp32": {
+    "student_distill": {
       "accuracy": 0.9107142857142857,
       "macro_f1": 0.9109221330756577,
       "weighted_f1": 0.910922133075658,
       "param_count": 14374349,
-      "disk_size_mb": 54.957,
+      "disk_size_mb": 54.842,
       "latency_ms": {
-        "p50_ms": 1.3184,
-        "p95_ms": 2.1525,
-        "mean_ms": 1.4146,
-        "qps": 706.9059
+        "p50_ms": 4.3499,
+        "p95_ms": 5.3058,
+        "mean_ms": 4.4284,
+        "qps": 225.8164
       },
       "calibration": {
-        "ece": 0.11828947686045974,
-        "nll": 0.48227035999298096,
-        "mean_confidence": 0.7925676703453064,
+        "ece": 0.11828947739264406,
+        "nll": 0.48227033019065857,
+        "mean_confidence": 0.7925676107406616,
         "bins": [
           {
             "bin_low": 0.0,
@@ -809,7 +808,7 @@
             "bin_low": 0.1333,
             "bin_high": 0.2,
             "count": 9,
-            "confidence": 0.16994,
+            "confidence": 0.16993,
             "accuracy": 0.22222
           },
           {
@@ -900,7 +899,7 @@
       },
       "urgent_audit": {
         "urgent_macro_recall": 0.8958333333333331,
-        "urgent_macro_f1": 0.8907603395294674,
+        "urgent_macro_f1": 0.8907591666666668,
         "per_intent": {
           "compromised_card": {
             "precision": 0.94118,
@@ -1028,270 +1027,14 @@
           }
         ]
       }
-    },
-    "student_distill_int8": {
-      "accuracy": 0.8974025974025974,
-      "macro_f1": 0.8975421890487773,
-      "weighted_f1": 0.8975421890487778,
-      "param_count": 14374349,
-      "disk_size_mb": 13.916,
-      "latency_ms": {
-        "p50_ms": 0.6607,
-        "p95_ms": 1.2021,
-        "mean_ms": 0.7428,
-        "qps": 1346.2431
-      },
-      "calibration": {
-        "ece": 0.13931744767038468,
-        "nll": 0.5394133925437927,
-        "mean_confidence": 0.7580851912498474,
-        "bins": [
-          {
-            "bin_low": 0.0,
-            "bin_high": 0.0667,
-            "count": 0,
-            "confidence": 0.0,
-            "accuracy": 0.0
-          },
-          {
-            "bin_low": 0.0667,
-            "bin_high": 0.1333,
-            "count": 3,
-            "confidence": 0.11519,
-            "accuracy": 0.33333
-          },
-          {
-            "bin_low": 0.1333,
-            "bin_high": 0.2,
-            "count": 15,
-            "confidence": 0.16423,
-            "accuracy": 0.33333
-          },
-          {
-            "bin_low": 0.2,
-            "bin_high": 0.2667,
-            "count": 29,
-            "confidence": 0.23142,
-            "accuracy": 0.24138
-          },
-          {
-            "bin_low": 0.2667,
-            "bin_high": 0.3333,
-            "count": 58,
-            "confidence": 0.30576,
-            "accuracy": 0.5
-          },
-          {
-            "bin_low": 0.3333,
-            "bin_high": 0.4,
-            "count": 96,
-            "confidence": 0.36563,
-            "accuracy": 0.76042
-          },
-          {
-            "bin_low": 0.4,
-            "bin_high": 0.4667,
-            "count": 138,
-            "confidence": 0.43344,
-            "accuracy": 0.63768
-          },
-          {
-            "bin_low": 0.4667,
-            "bin_high": 0.5333,
-            "count": 127,
-            "confidence": 0.49966,
-            "accuracy": 0.71654
-          },
-          {
-            "bin_low": 0.5333,
-            "bin_high": 0.6,
-            "count": 85,
-            "confidence": 0.56925,
-            "accuracy": 0.68235
-          },
-          {
-            "bin_low": 0.6,
-            "bin_high": 0.6667,
-            "count": 141,
-            "confidence": 0.63726,
-            "accuracy": 0.77305
-          },
-          {
-            "bin_low": 0.6667,
-            "bin_high": 0.7333,
-            "count": 212,
-            "confidence": 0.69992,
-            "accuracy": 0.88679
-          },
-          {
-            "bin_low": 0.7333,
-            "bin_high": 0.8,
-            "count": 330,
-            "confidence": 0.7721,
-            "accuracy": 0.93333
-          },
-          {
-            "bin_low": 0.8,
-            "bin_high": 0.8667,
-            "count": 808,
-            "confidence": 0.83678,
-            "accuracy": 0.9604
-          },
-          {
-            "bin_low": 0.8667,
-            "bin_high": 0.9333,
-            "count": 941,
-            "confidence": 0.8933,
-            "accuracy": 0.99362
-          },
-          {
-            "bin_low": 0.9333,
-            "bin_high": 1.0,
-            "count": 97,
-            "confidence": 0.93963,
-            "accuracy": 0.98969
-          }
-        ]
-      },
-      "urgent_audit": {
-        "urgent_macro_recall": 0.8937499999999999,
-        "urgent_macro_f1": 0.8776697150391297,
-        "per_intent": {
-          "compromised_card": {
-            "precision": 0.94444,
-            "recall": 0.85,
-            "f1": 0.89474,
-            "support": 40
-          },
-          "lost_or_stolen_card": {
-            "precision": 0.76087,
-            "recall": 0.875,
-            "f1": 0.81395,
-            "support": 40
-          },
-          "card_swallowed": {
-            "precision": 0.94595,
-            "recall": 0.875,
-            "f1": 0.90909,
-            "support": 40
-          },
-          "card_not_working": {
-            "precision": 0.7451,
-            "recall": 0.95,
-            "f1": 0.83516,
-            "support": 40
-          },
-          "card_payment_not_recognised": {
-            "precision": 0.84091,
-            "recall": 0.925,
-            "f1": 0.88095,
-            "support": 40
-          },
-          "direct_debit_payment_not_recognised": {
-            "precision": 0.85366,
-            "recall": 0.875,
-            "f1": 0.8642,
-            "support": 40
-          },
-          "cash_withdrawal_not_recognised": {
-            "precision": 0.82609,
-            "recall": 0.95,
-            "f1": 0.88372,
-            "support": 40
-          },
-          "declined_card_payment": {
-            "precision": 0.80952,
-            "recall": 0.85,
-            "f1": 0.82927,
-            "support": 40
-          },
-          "declined_cash_withdrawal": {
-            "precision": 0.86364,
-            "recall": 0.95,
-            "f1": 0.90476,
-            "support": 40
-          },
-          "declined_transfer": {
-            "precision": 1.0,
-            "recall": 0.725,
-            "f1": 0.84058,
-            "support": 40
-          },
-          "terminate_account": {
-            "precision": 0.95238,
-            "recall": 1.0,
-            "f1": 0.97561,
-            "support": 40
-          },
-          "unable_to_verify_identity": {
-            "precision": 0.9,
-            "recall": 0.9,
-            "f1": 0.9,
-            "support": 40
-          }
-        },
-        "top_confusions": [
-          {
-            "true_intent": "compromised_card",
-            "pred_intent": "lost_or_stolen_card",
-            "count": 3
-          },
-          {
-            "true_intent": "declined_transfer",
-            "pred_intent": "declined_card_payment",
-            "count": 3
-          },
-          {
-            "true_intent": "declined_card_payment",
-            "pred_intent": "card_not_working",
-            "count": 3
-          },
-          {
-            "true_intent": "card_swallowed",
-            "pred_intent": "lost_or_stolen_card",
-            "count": 3
-          },
-          {
-            "true_intent": "lost_or_stolen_card",
-            "pred_intent": "card_arrival",
-            "count": 2
-          },
-          {
-            "true_intent": "card_payment_not_recognised",
-            "pred_intent": "compromised_card",
-            "count": 2
-          },
-          {
-            "true_intent": "unable_to_verify_identity",
-            "pred_intent": "why_verify_identity",
-            "count": 2
-          },
-          {
-            "true_intent": "direct_debit_payment_not_recognised",
-            "pred_intent": "cash_withdrawal_not_recognised",
-            "count": 2
-          },
-          {
-            "true_intent": "declined_transfer",
-            "pred_intent": "failed_transfer",
-            "count": 2
-          },
-          {
-            "true_intent": "declined_transfer",
-            "pred_intent": "transaction_charged_twice",
-            "count": 2
-          }
-        ]
-      }
     }
   },
   "derived": {
     "distillation_gain_macro_f1": 0.032655,
-    "int8_teacher_retention": 0.977678,
-    "quantization_delta_macro_f1": -0.01338,
-    "test_teacher_student_int8_agreement": 0.926623,
-    "speedup_p50_vs_teacher": 22.75,
-    "speedup_p95_vs_teacher": 21.47,
-    "disk_compression_vs_teacher": 30.05
+    "student_teacher_retention": 0.992252,
+    "test_teacher_student_agreement": 0.948052,
+    "speedup_p50_vs_teacher": 12.58,
+    "speedup_p95_vs_teacher": 11.22,
+    "disk_compression_vs_teacher": 7.62
   }
 }
