@@ -56,6 +56,11 @@ def test_fastapi_serve_smoke() -> None:
         assert index.status_code == 200
         assert "text/html" in index.headers["content-type"]
 
+        for route in ("/flow.html", "/flow"):
+            flow_page = client.get(route)
+            assert flow_page.status_code == 200
+            assert "text/html" in flow_page.headers["content-type"]
+
         metrics = client.get("/metrics")
         assert metrics.status_code == 200
         assert "student_distill" in metrics.json()["models"]

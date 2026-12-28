@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How It Works &middot; Banking77 Intent Router</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #f9fafb;
+      color: #111827;
+      line-height: 1.5;
+      padding: 36px 16px 64px;
+    }
+
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      color: #111827;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: #6b7280;
+      margin-top: 2px;
+    }
+
+    .links {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 0.84rem;
+      color: #6b7280;
+    }
+
+    .links a {
+      color: #374151;
+      text-decoration: none;
+    }
+    .links a:hover { color: #1d4ed8; text-decoration: underline; }
+
+    section {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    .section-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #4b5563;
+      margin-bottom: 10px;
+    }
+
+    .flow-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 8px;
+      font-size: 0.8rem;
+    }
+
+    .flow-pill {
+      display: inline-block;
+      background: #f3f4f6;
+      border: 1px solid #e5e7eb;
+      color: #374151;
+      border-radius: 5px;
+      padding: 4px 9px;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .flow-pill:hover {
+      background: #e5e7eb;
+      color: #111827;
+    }
+    .flow-pill.highlight {
+      background: #eff6ff;
+      border-color: #bfdbfe;
+      color: #1d4ed8;
+      font-weight: 500;
+    }
+
+    .flow-arrow {
+      color: #9ca3af;
+      font-size: 0.82rem;
+      user-select: none;
+    }
+
+    .stage-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .stage-title-group {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stage-num {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #1d4ed8;
+      letter-spacing: 0.01em;
+    }
+
+    .stage-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #111827;
+    }
+
+    .stage-meta {
+      font-size: 0.75rem;
+      color: #6b7280;
+      background: #f3f4f6;
+      border: 1px solid #e5e7eb;
+      border-radius: 4px;
+      padding: 2px 7px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .stage-desc {
+      font-size: 0.9rem;
+      color: #374151;
+      margin-bottom: 12px;
+    }
+
+    .math-box {
+      background: #f8fafc;
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      padding: 12px 14px;
+      overflow-x: auto;
+    }
+
+    .math-row {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      padding: 4px 0;
+    }
+    .math-row + .math-row {
+      border-top: 1px solid #eef2f6;
+      margin-top: 4px;
+      padding-top: 8px;
+    }
+
+    .math-name {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: #4b5563;
+      min-width: 112px;
+    }
+
+    .math {
+      font-family: Georgia, "Times New Roman", Cambria, serif;
+      font-size: 0.94rem;
+      color: #111827;
+      line-height: 1.9;
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 3px;
+    }
+
+    .math i { font-style: italic; }
+
+    .math-note {
+      font-size: 0.77rem;
+      color: #6b7280;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      line-height: 1.15;
+      margin: 0 2px;
+      font-size: 0.86em;
+    }
+    .frac .num {
+      border-bottom: 1px solid #374151;
+      padding: 0 4px 1px;
+    }
+    .frac .den {
+      padding: 1px 4px 0;
+    }
+
+    .big-op {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      line-height: 1;
+      margin: 0 2px;
+    }
+    .big-op .sup {
+      font-size: 0.62em;
+      color: #374151;
+    }
+    .big-op .sym {
+      font-size: 1.25em;
+      line-height: 0.95;
+    }
+    .big-op .sub {
+      font-size: 0.62em;
+      color: #374151;
+    }
+
+    code.inline {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8rem;
+      background: #f3f4f6;
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: #374151;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 14px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    th, td {
+      padding: 8px 6px;
+      text-align: right;
+      border-bottom: 1px solid #f3f4f6;
+      font-variant-numeric: tabular-nums;
+    }
+
+    th:first-child, td:first-child { text-align: left; }
+
+    th {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #6b7280;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    tr.selected td {
+      font-weight: 600;
+      color: #111827;
+      background: #f8fafc;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 0.78rem;
+      color: #9ca3af;
+      margin-top: 24px;
+    }
+    footer a {
+      color: #6b7280;
+      text-decoration: none;
+    }
+    footer a:hover { color: #1d4ed8; text-decoration: underline; }
+
+    @media (max-width: 560px) {
+      .math-name { min-width: 100%; }
+      .stage-meta { white-space: normal; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>Banking77 Intent Router</h1>
+        <p class="subtitle">End-to-end process &amp; math overview</p>
+      </div>
+      <div class="links">
+        <a href="./">Live Demo</a>
+        <a href="https://github.com/rsinghsssd-byte/banking77-distill-router" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://huggingface.co/rajveer-s/banking77-tinybert-distilled" target="_blank" rel="noopener">Model</a>
+      </div>
+    </header>
+
+    <section>
+      <div class="section-label">Pipeline Overview</div>
+      <nav class="flow-strip" aria-label="Pipeline stages">
+        <a class="flow-pill" href="#stage-0">0. Split Data</a>
+        <span class="flow-arrow">&rarr;</span>
+        <a class="flow-pill" href="#stage-1">1. Word Baseline</a>
+        <span class="flow-arrow">&rarr;</span>
+        <a class="flow-pill" href="#stage-2">2. Teacher BERT</a>
+        <span class="flow-arrow">&rarr;</span>
+        <a class="flow-pill" href="#stage-3">3. Cache Scores</a>
+        <span class="flow-arrow">&rarr;</span>
+        <a class="flow-pill highlight" href="#stage-4">4. Distill TinyBERT</a>
+        <span class="flow-arrow">&rarr;</span>
+        <a class="flow-pill" href="#stage-5">5. Final Test</a>
+        <span class="flow-arrow">&rarr;</span>
+        <a class="flow-pill" href="#stage-6">6. Live App</a>
+      </nav>
+    </section>
+
+    <section id="stage-0">
+      <div class="stage-head">
+        <div class="stage-title-group">
+          <span class="stage-num">Stage 0</span>
+          <h2 class="stage-title">Split &amp; Cap the Messages</h2>
+        </div>
+        <span class="stage-meta">13,083 messages &middot; 77 intents</span>
+      </div>
+      <p class="stage-desc">
+        Take 13,083 banking support messages across 77 categories and cap length at 64 word-pieces (99.7% fit untouched).
+        Lock away 3,080 messages for the final test and split the rest 85% / 15% into practice (8,502) and check (1,501) sets with balanced categories.
+      </p>
+      <div class="math-box">
+        <div class="math-row">
+          <span class="math-name">Split sizes</span>
+          <span class="math"><i>N</i> = 8,502 (train) + 1,501 (val) + 3,080 (locked test)</span>
+          <span class="math-note">&middot; 85% / 15% stratified, <code class="inline">seed = 42</code></span>
+        </div>
+        <div class="math-row">
+          <span class="math-name">Length cap</span>
+          <span class="math"><i>p</i><sub>99</sub> = 53 &le; 64 max tokens</span>
+          <span class="math-note">&middot; 99.70% of messages fit with zero trimming</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="stage-1">
+      <div class="stage-head">
+        <div class="stage-title-group">
+          <span class="stage-num">Stage 1</span>
+          <h2 class="stage-title">Simple Word-Counting Baseline</h2>
+        </div>
+        <span class="stage-meta">TF-IDF + Logistic Regression &middot; 10.6 MB</span>
+      </div>
+      <p class="stage-desc">
+        Before using neural networks, build a fast linear score-to-beat that scores how distinctive each word or short character chunk is, then learns weights for each of the 77 categories.
+      </p>
+      <div class="math-box">
+        <div class="math-row">
+          <span class="math-name">TF-IDF weight</span>
+          <span class="math">
+            TF-IDF(<i>t</i>, <i>d</i>) = tf(<i>t</i>, <i>d</i>) &times; (log
+            <span class="frac"><span class="num">1 + <i>N</i></span><span class="den">1 + df(<i>t</i>)</span></span>
+            + 1)
+          </span>
+        </div>
+        <div class="math-row">
+          <span class="math-name">Category prob.</span>
+          <span class="math">
+            <i>P</i>(<i>y</i> = <i>c</i> | <i>x</i>) =
+            <span class="frac">
+              <span class="num"><i>e</i><sup><i>w</i><sub><i>c</i></sub><sup>&top;</sup><i>x</i> + <i>b</i><sub><i>c</i></sub></sup></span>
+              <span class="den">
+                <span class="big-op"><span class="sup">77</span><span class="sym">&sum;</span><span class="sub"><i>j</i>=1</span></span>
+                <i>e</i><sup><i>w</i><sub><i>j</i></sub><sup>&top;</sup><i>x</i> + <i>b</i><sub><i>j</i></sub></sup>
+              </span>
+            </span>
+          </span>
+          <span class="math-note">&middot; L2 penalty, best <i>C</i> = 10 on val</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="stage-2">
+      <div class="stage-head">
+        <div class="stage-title-group">
+          <span class="stage-num">Stage 2</span>
+          <h2 class="stage-title">Train the Large Teacher</h2>
+        </div>
+        <span class="stage-meta">bert-base-uncased &middot; 109.5M params &middot; 417.9 MB</span>
+      </div>
+      <p class="stage-desc">
+        Fine-tune a large 12-layer language model for 5 passes over the 8,502 practice messages so it learns banking phrasing deeply, keeping only the single best check-set checkpoint.
+      </p>
+      <div class="math-box">
+        <div class="math-row">
+          <span class="math-name">Softmax</span>
+          <span class="math">
+            <i>p</i><sub><i>i</i></sub> =
+            <span class="frac">
+              <span class="num"><i>e</i><sup><i>z</i><sub><i>i</i></sub></sup></span>
+              <span class="den">
+                <span class="big-op"><span class="sup">77</span><span class="sym">&sum;</span><span class="sub"><i>j</i>=1</span></span>
+                <i>e</i><sup><i>z</i><sub><i>j</i></sub></sup>
+              </span>
+            </span>
+          </span>
+          <span class="math-note">&middot; turns 77 raw scores into probabilities</span>
+        </div>
+        <div class="math-row">
+          <span class="math-name">Cross-Entropy</span>
+          <span class="math"><i>L</i><sub>CE</sub> = &minus;log <i>p</i><sub><i>y</i></sub></span>
+          <span class="math-note">&middot; AdamW, lr <code class="inline">3e-5</code>, weight decay <code class="inline">0.01</code>, eff. batch <code class="inline">32</code></span>
+        </div>
+      </div>
+    </section>
+
+    <section id="stage-3">
+      <div class="stage-head">
+        <div class="stage-title-group">
+          <span class="stage-num">Stage 3</span>
+          <h2 class="stage-title">Save Teacher Scores &amp; Free Memory</h2>
+        </div>
+        <span class="stage-meta">Offline cache &middot; float32 .npy</span>
+      </div>
+      <p class="stage-desc">
+        Pass every practice message through the finished teacher once and save all 77 raw scores per message to disk with its exact row ID, then close the teacher so both models never sit in memory together.
+      </p>
+      <div class="math-box">
+        <div class="math-row">
+          <span class="math-name">Saved scores</span>
+          <span class="math"><i>Z</i><sub><i>t</i></sub> &isin; &Ropf;<sup>8,502 &times; 77</sup></span>
+          <span class="math-note">&middot; float32, matched strictly by <code class="inline">row_id</code></span>
+        </div>
+        <div class="math-row">
+          <span class="math-name">Softened teacher</span>
+          <span class="math">
+            <i>q</i><sub><i>i</i></sub>(<i>T</i>) =
+            <span class="frac">
+              <span class="num"><i>e</i><sup><i>z</i><sub><i>t</i>,<i>i</i></sub> / <i>T</i></sup></span>
+              <span class="den">
+                <span class="big-op"><span class="sup">77</span><span class="sym">&sum;</span><span class="sub"><i>j</i>=1</span></span>
+                <i>e</i><sup><i>z</i><sub><i>t</i>,<i>j</i></sub> / <i>T</i></sup>
+              </span>
+            </span>
+          </span>
+          <span class="math-note">&middot; temperature <i>T</i> = 3.0 flattens scores to reveal related intents</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="stage-4">
+      <div class="stage-head">
+        <div class="stage-title-group">
+          <span class="stage-num">Stage 4</span>
+          <h2 class="stage-title">Train Two Small Students</h2>
+        </div>
+        <span class="stage-meta">TinyBERT 4-layer &middot; 14.4M params &middot; 54.8 MB</span>
+      </div>
+      <p class="stage-desc">
+        Train the same compact 4-layer model twice: once from the single true label alone (control, 12 passes), and once guided by both the true label and the teacher&rsquo;s softened 77-score curve (distilled, 15 passes).
+      </p>
+      <div class="math-box">
+        <div class="math-row">
+          <span class="math-name">Softened student</span>
+          <span class="math">
+            <i>s</i><sub><i>i</i></sub>(<i>T</i>) =
+            <span class="frac">
+              <span class="num"><i>e</i><sup><i>z</i><sub><i>s</i>,<i>i</i></sub> / <i>T</i></sup></span>
+              <span class="den">
+                <span class="big-op"><span class="sup">77</span><span class="sym">&sum;</span><span class="sub"><i>j</i>=1</span></span>
+                <i>e</i><sup><i>z</i><sub><i>s</i>,<i>j</i></sub> / <i>T</i></sup>
+              </span>
+            </span>
+          </span>
+          <span class="math-note">&middot; same temperature <i>T</i> = 3.0</span>
+        </div>
+        <div class="math-row">
+          <span class="math-name">KL Divergence</span>
+          <span class="math">
+            KL(<i>q</i> &Vert; <i>s</i>) =
+            <span class="big-op"><span class="sup">77</span><span class="sym">&sum;</span><span class="sub"><i>i</i>=1</span></span>
+            <i>q</i><sub><i>i</i></sub> log
+            <span class="frac"><span class="num"><i>q</i><sub><i>i</i></sub></span><span class="den"><i>s</i><sub><i>i</i></sub></span></span>
+          </span>
+          <span class="math-note">&middot; measures gap between teacher and student curves</span>
+        </div>
+        <div class="math-row">
+          <span class="math-name">Combined loss</span>
+          <span class="math">
+            <i>L</i><sub>distill</sub> = (1 &minus; &alpha;)<i>L</i><sub>CE</sub>(<i>z</i><sub><i>s</i></sub>, <i>y</i>) + &alpha;<i>T</i><sup>2</sup> KL(<i>q</i>(<i>T</i>) &Vert; <i>s</i>(<i>T</i>))
+          </span>
+          <span class="math-note">&middot; &alpha; = 0.7, <i>T</i> = 3.0 (<i>T</i><sup>2</sup> keeps gradient size balanced)</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="stage-5">
+      <div class="stage-head">
+        <div class="stage-title-group">
+          <span class="stage-num">Stage 5</span>
+          <h2 class="stage-title">Final Exam on the Locked Test Set</h2>
+        </div>
+        <span class="stage-meta">3,080 unseen messages &middot; 4 CPU threads</span>
+      </div>
+      <p class="stage-desc">
+        Test all four models once on the 3,080 unseen messages across balanced accuracy, recall on 12 urgent banking categories, confidence honesty, and single-message CPU speed.
+      </p>
+      <div class="math-box">
+        <div class="math-row">
+          <span class="math-name">Per-class F1</span>
+          <span class="math">
+            F1<sub><i>c</i></sub> =
+            <span class="frac"><span class="num">2 TP<sub><i>c</i></sub></span><span class="den">2 TP<sub><i>c</i></sub> + FP<sub><i>c</i></sub> + FN<sub><i>c</i></sub></span></span>
+          </span>
+          <span class="math-note">&middot; Macro-F1 = <span class="frac"><span class="num">1</span><span class="den">77</span></span> &sum;<sub><i>c</i></sub> F1<sub><i>c</i></sub></span>
+        </div>
+        <div class="math-row">
+          <span class="math-name">Calibration (ECE)</span>
+          <span class="math">
+            ECE =
+            <span class="big-op"><span class="sup">15</span><span class="sym">&sum;</span><span class="sub"><i>b</i>=1</span></span>
+            <span class="frac"><span class="num"><i>n</i><sub><i>b</i></sub></span><span class="den"><i>N</i></span></span>
+            |acc(<i>b</i>) &minus; conf(<i>b</i>)|
+          </span>
+          <span class="math-note">&middot; lower means stated confidence matches real accuracy</span>
+        </div>
+        <div class="math-row">
+          <span class="math-name">Speed &amp; match</span>
+          <span class="math">p50 median over 500 single-message CPU runs</span>
+          <span class="math-note">&middot; 94.81% top-1 agreement with teacher</span>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>Macro-F1</th>
+              <th>Urgent Recall</th>
+              <th>ECE</th>
+              <th>p50 (ms)</th>
+              <th>Size (MB)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>TF-IDF + LogReg</td>
+              <td>90.88%</td>
+              <td>90.21%</td>
+              <td>0.0967</td>
+              <td>0.61</td>
+              <td>10.6</td>
+            </tr>
+            <tr>
+              <td>BERT-base (Teacher)</td>
+              <td>91.80%</td>
+              <td>91.04%</td>
+              <td>0.1407</td>
+              <td>54.72</td>
+              <td>417.9</td>
+            </tr>
+            <tr>
+              <td>TinyBERT (Hard Labels)</td>
+              <td>87.83%</td>
+              <td>86.46%</td>
+              <td>0.2199</td>
+              <td>3.97</td>
+              <td>54.8</td>
+            </tr>
+            <tr class="selected">
+              <td>TinyBERT (Distilled)</td>
+              <td>91.09%</td>
+              <td>89.58%</td>
+              <td>0.1183</td>
+              <td>4.35</td>
+              <td>54.8</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="stage-6">
+      <div class="stage-head">
+        <div class="stage-title-group">
+          <span class="stage-num">Stage 6</span>
+          <h2 class="stage-title">Live Serving</h2>
+        </div>
+        <span class="stage-meta">Hugging Face &middot; Modal &middot; Vercel</span>
+      </div>
+      <p class="stage-desc">
+        Upload the finished 54.8 MB distilled student to Hugging Face Hub, host it inside a serverless CPU API on Modal with fast wake-up snapshots, and serve this instant-loading webpage on Vercel.
+      </p>
+      <div class="math-box">
+        <div class="math-row">
+          <span class="math-name">Live prediction</span>
+          <span class="math"><i>p</i> = softmax(<i>z</i><sub><i>s</i></sub>), &nbsp;&nbsp; <i>&ycirc;</i> = argmax<sub><i>i</i></sub> <i>p</i><sub><i>i</i></sub></span>
+        </div>
+        <div class="math-row">
+          <span class="math-name">Urgency flag</span>
+          <span class="math">is_urgent = (<i>&ycirc;</i> &isin; 12 urgent intents)</span>
+          <span class="math-note">&middot; returns top-<i>k</i> categories, confidence, and latency</span>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      Banking77 Intent Router &middot; Pure PyTorch knowledge distillation &middot;
+      <a href="./">Try the live demo</a>
+    </footer>
+  </main>
+</body>
+</html>

@@ -202,6 +202,15 @@ def index() -> FileResponse:
     return FileResponse(page)
 
 
+@app.get("/flow", include_in_schema=False)
+@app.get("/flow.html", include_in_schema=False)
+def flow() -> FileResponse:
+    page = STATIC_DIR / "flow.html"
+    if not page.exists():
+        raise HTTPException(status_code=404, detail="Flow page not found")
+    return FileResponse(page)
+
+
 @app.get("/health")
 def health() -> dict[str, Any]:
     if runtime.model is None:
